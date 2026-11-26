@@ -1,64 +1,70 @@
-
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener("DOMContentLoaded", () => {
 
     /* ==========================================
-       פונקציות עזר להצגת משוב ושגיאות בטפסים
+       פונקציות עזר להצגת משוב, תאריך מקומי ושגיאות בטפסים
        ========================================== */
-    function showError(inputElement, message) {
-        clearError(inputElement);
+    function getLocalTodayString() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, "0");
+        const day = String(now.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+    }
+
+    function formatDisplayDate(dateStr) {
+        if (!dateStr) return "";
+        const [year, month, day] = dateStr.split("-");
+        return `${day}/${month}/${year}`;
+    }
+
+    function showFieldError(inputId, errorSpanId, message) {
+        const inputEl = document.getElementById(inputId);
+        const errorSpan = document.getElementById(errorSpanId);
+
+        if (inputEl) {
+            inputEl.classList.add("input-error");
+            inputEl.focus();
+        }
+        if (errorSpan) {
+            errorSpan.textContent = message;
+        }
+    }
+
+    function showDynamicError(inputElement, message) {
+        clearDynamicError(inputElement);
         if (!inputElement) return;
-        
-        inputElement.classList.add('input-error');
-        
-        const errorDiv = document.createElement('div');
-        errorDiv.className = 'error-message';
-        errorDiv.style.color = 'var(--error-red, #e74c3c)';
-        errorDiv.style.fontSize = '0.85rem';
-        errorDiv.style.marginTop = '4px';
+
+        inputElement.classList.add("input-error");
+        const errorDiv = document.createElement("div");
+        errorDiv.className = "error-message dynamic-error";
         errorDiv.textContent = message;
-        
         inputElement.parentNode.appendChild(errorDiv);
         inputElement.focus();
     }
 
-    function showGroupError(containerElement, message) {
-        clearGroupError(containerElement);
-        if (!containerElement) return;
-
-        const errorDiv = document.createElement('div');
-        errorDiv.className = 'group-error-message';
-        errorDiv.style.color = 'var(--error-red, #e74c3c)';
-        errorDiv.style.fontSize = '0.85rem';
-        errorDiv.style.marginTop = '4px';
-        errorDiv.textContent = message;
-
-        containerElement.appendChild(errorDiv);
-    }
-
-    function clearError(inputElement) {
+    function clearDynamicError(inputElement) {
         if (!inputElement) return;
-        inputElement.classList.remove('input-error');
-        const parent = inputElement.parentNode;
-        const existingError = parent.querySelector('.error-message');
-        if (existingError) {
-            existingError.remove();
+        inputElement.classList.remove("input-error");
+        const existing = inputElement.parentNode.querySelector(".dynamic-error");
+        if (existing) {
+            existing.remove();
         }
     }
 
-    function clearGroupError(containerElement) {
-        if (!containerElement) return;
-        const existingError = containerElement.querySelector('.group-error-message');
-        if (existingError) {
-            existingError.remove();
-        }
-    }
-
-    function clearAllFormErrors(form) {
+    function clearFormErrors(form) {
         if (!form) return;
-        const errors = form.querySelectorAll('.error-message, .group-error-message');
-        errors.forEach(err => err.remove());
-        const inputs = form.querySelectorAll('.input-error');
-        inputs.forEach(inp => inp.classList.remove('input-error'));
+        const inputs = form.querySelectorAll(".input-error");
+        for (const inp of inputs) {
+            inp.classList.remove("input-error");
+        }
+        const errorSpans = form.querySelectorAll(".error-message");
+        for (const span of errorSpans) {
+            span.textContent = "";
+        }
+        const dynamicErrors = form.querySelectorAll(".dynamic-error");
+        for (const err of dynamicErrors) {
+            err.remove();
+        }
     }
 
     function isValidEmail(email) {
@@ -67,441 +73,726 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* ==========================================
-       1. תפריט המבורגר רספונסיבי במובייל
+       1. תפריט המבורגר רספונסיבי + מצב התחברות ב-Header
        ========================================== */
-    const mobileMenuBtn = document.querySelector('.mobile-menu-btn');
-    const mainNav = document.querySelector('.main-nav');
+    const mobileMenuBtn = document.querySelector(".mobile-menu-btn");
+    const mainNav = document.querySelector(".main-nav");
 
     if (mobileMenuBtn && mainNav) {
-        mobileMenuBtn.addEventListener('click', () => {
-            mainNav.classList.toggle('active');
+        mobileMenuBtn.addEventListener("click", () => {
+            mainNav.classList.toggle("active");
         });
     }
+
+    function updateHeaderAuthState() {
+        const navAuthArea = document.getElementById("nav-auth-area");
+        if (!navAuthArea) return;
+
+        const currentUser = JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER));
+        if (currentUser && currentUser.name) {
+            navAuthArea.innerHTML = `
+                <span class="user-greeting">שלום, ${currentUser.name}</span>
+                <button type="button" id="logout-btn" class="btn btn-outline btn-sm">התנתקות</button>
+            `;
+            const logoutBtn = document.getElementById("logout-btn");
+            if (logoutBtn) {
+                logoutBtn.addEventListener("click", () => {
+                    localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+                    window.location.href = "index.html";
+                });
+            }
+        }
+    }
+    updateHeaderAuthState();
 
     /* ==========================================
        2. התחברות והרשמה (auth.html)
        ========================================== */
-    const loginForm = document.getElementById('login-form');
-    const registerForm = document.getElementById('register-form');
-    const gotoRegisterBtn = document.getElementById('goto-register-btn');
-    const gotoLoginBtn = document.getElementById('goto-login-btn');
+    const loginForm = document.getElementById("login-form");
+    const registerForm = document.getElementById("register-form");
+    const gotoRegisterBtn = document.getElementById("goto-register-btn");
+    const gotoLoginBtn = document.getElementById("goto-login-btn");
 
-    const existingUsers = JSON.parse(localStorage.getItem('registered_users')) || [
-        'demo@wedding.com',
-        'test@user.co.il'
+    const registeredUsers = JSON.parse(localStorage.getItem(STORAGE_KEYS.REGISTERED_USERS)) || [
+        { name: "משתמש הדגמה", email: "demo@wedding.com", password: "123456" }
     ];
 
     if (gotoRegisterBtn && gotoLoginBtn && loginForm && registerForm) {
-        gotoRegisterBtn.addEventListener('click', () => {
-            clearAllFormErrors(loginForm);
-            loginForm.classList.add('hidden');
-            registerForm.classList.remove('hidden');
+        gotoRegisterBtn.addEventListener("click", () => {
+            clearFormErrors(loginForm);
+            loginForm.classList.add("hidden");
+            registerForm.classList.remove("hidden");
         });
 
-        gotoLoginBtn.addEventListener('click', () => {
-            clearAllFormErrors(registerForm);
-            registerForm.classList.add('hidden');
-            loginForm.classList.remove('hidden');
+        gotoLoginBtn.addEventListener("click", () => {
+            clearFormErrors(registerForm);
+            registerForm.classList.add("hidden");
+            loginForm.classList.remove("hidden");
         });
     }
 
     if (registerForm) {
-        registerForm.addEventListener('submit', (e) => {
+        registerForm.addEventListener("submit", (e) => {
             e.preventDefault();
-            clearAllFormErrors(registerForm);
+            clearFormErrors(registerForm);
 
-            const nameInput = document.getElementById('reg-name');
-            const emailInput = document.getElementById('reg-email');
-            const passwordInput = document.getElementById('reg-password');
-            const confirmPasswordInput = document.getElementById('reg-confirm-password');
+            const nameInput = document.getElementById("reg-name");
+            const emailInput = document.getElementById("reg-email");
+            const passwordInput = document.getElementById("reg-password");
+            const confirmPasswordInput = document.getElementById("reg-confirm-password");
 
-            const nameVal = nameInput?.value.trim();
-            const emailVal = emailInput?.value.trim().toLowerCase();
-            const passwordVal = passwordInput?.value;
-            const confirmVal = confirmPasswordInput?.value;
+            const nameVal = nameInput.value.trim();
+            const emailVal = emailInput.value.trim().toLowerCase();
+            const passwordVal = passwordInput.value;
+            const confirmVal = confirmPasswordInput.value;
 
             if (!nameVal) {
-                showError(nameInput, 'נא להזין שם מלא');
+                showDynamicError(nameInput, "נא להזין שם מלא");
                 return;
             }
-
-            if (!emailVal) {
-                showError(emailInput, 'נא להזין כתובת אימייל');
+            if (!emailVal || !isValidEmail(emailVal)) {
+                showDynamicError(emailInput, "נא להזין כתובת אימייל תקינה");
                 return;
             }
-
-            if (!isValidEmail(emailVal)) {
-                showError(emailInput, 'כתובת האימייל אינה תקינה (למשל: name@example.com)');
+            if (registeredUsers.some(u => u.email === emailVal)) {
+                showDynamicError(emailInput, "קיים כבר משתמש הרשום עם כתובת אימייל זו");
                 return;
             }
-
-            if (existingUsers.includes(emailVal)) {
-                showError(emailInput, 'קיים כבר משתמש הרשום עם כתובת אימייל זו');
-                return;
-            }
-
             if (!passwordVal || passwordVal.length < 6) {
-                showError(passwordInput, 'הסיסמה חייבת להכיל לפחות 6 תווים');
+                showDynamicError(passwordInput, "הסיסמה חייבת להכיל לפחות 6 תווים");
                 return;
             }
-
             if (passwordVal !== confirmVal) {
-                showError(confirmPasswordInput, 'הסיסמה ואימות הסיסמה אינם תואמים');
+                showDynamicError(confirmPasswordInput, "הסיסמה ואימות הסיסמה אינם תואמים");
                 return;
             }
 
-            existingUsers.push(emailVal);
-            localStorage.setItem('registered_users', JSON.stringify(existingUsers));
+            const newUser = { name: nameVal, email: emailVal, password: passwordVal };
+            registeredUsers.push(newUser);
+            localStorage.setItem(STORAGE_KEYS.REGISTERED_USERS, JSON.stringify(registeredUsers));
+            localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify({ name: nameVal, email: emailVal }));
 
-            alert('ההרשמה הושלמה בהצלחה! מעביר אותך להתחברות...');
-            registerForm.reset();
-            registerForm.classList.add('hidden');
-            loginForm.classList.remove('hidden');
+            alert("ההרשמה הושלמה בהצלחה! מעביר אותך לדף הבית...");
+            window.location.href = "index.html";
         });
     }
 
     if (loginForm) {
-        loginForm.addEventListener('submit', (e) => {
+        loginForm.addEventListener("submit", (e) => {
             e.preventDefault();
-            clearAllFormErrors(loginForm);
+            clearFormErrors(loginForm);
 
-            const emailInput = document.getElementById('login-email');
-            const passwordInput = document.getElementById('login-password');
+            const emailInput = document.getElementById("login-email");
+            const passwordInput = document.getElementById("login-password");
 
-            const emailVal = emailInput?.value.trim().toLowerCase();
-            const passwordVal = passwordInput?.value;
+            const emailVal = emailInput.value.trim().toLowerCase();
+            const passwordVal = passwordInput.value;
 
             if (!emailVal || !isValidEmail(emailVal)) {
-                showError(emailInput, 'נא להזין כתובת אימייל תקינה');
+                showDynamicError(emailInput, "נא להזין כתובת אימייל תקינה");
                 return;
             }
-
             if (!passwordVal) {
-                showError(passwordInput, 'נא להזין סיסמה');
+                showDynamicError(passwordInput, "נא להזין סיסמה");
                 return;
             }
 
-            alert('התחברת בהצלחה למערכת!');
+            const foundUser = registeredUsers.find(u => u.email === emailVal);
+            const userName = foundUser ? foundUser.name : emailVal.split("@")[0];
+
+            localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify({ name: userName, email: emailVal }));
+            alert(`ברוך הבא, ${userName}!`);
+            window.location.href = "index.html";
         });
     }
 
     /* ==========================================
-       3. הגדרת מגבלת תאריך עתידי + ולדיציה
+       3. הגדרת מגבלת תאריך מקומי (מהיום והלאה) לכל שדות התאריך
        ========================================== */
+    const todayStr = getLocalTodayString();
+    const savedEventDate = getSavedEventDate();
+
     const dateInputs = document.querySelectorAll('input[type="date"]');
-    const todayObj = new Date();
-    todayObj.setHours(0, 0, 0, 0);
-    const todayStr = todayObj.toISOString().split('T')[0];
-
-    dateInputs.forEach(input => {
-        if (!input.hasAttribute('min')) {
-            input.setAttribute('min', todayStr);
+    for (const input of dateInputs) {
+        input.setAttribute("min", todayStr);
+        if (savedEventDate && savedEventDate >= todayStr && !input.value) {
+            input.value = savedEventDate;
         }
-    });
-
-    const quickSearchForm = document.getElementById('quick-search-form');
-    if (quickSearchForm) {
-        quickSearchForm.addEventListener('submit', (e) => {
-            const dateInput = document.getElementById('quick-date');
-            if (dateInput) clearError(dateInput);
-            if (dateInput && dateInput.value) {
-                const selectedDate = new Date(dateInput.value);
-                selectedDate.setHours(0, 0, 0, 0);
-                if (selectedDate < todayObj) {
-                    e.preventDefault();
-                    showError(dateInput, 'נא לבחור תאריך עתידי בלבד');
-                }
-            }
-        });
     }
 
     /* ==========================================
-       4. חיפוש וסינון אולמות דינמי (search-venue.html)
+       4. חיפוש, סינון ומיון אולמות (search-venue.html)
        ========================================== */
+    const venueSearchForm = document.getElementById("venue-search-form");
+    const venuesContainer = document.getElementById("venues-cards-container");
+    const venueEmptyState = document.getElementById("empty-state-card");
+    const venueResultsCount = document.getElementById("results-count");
+    const sortSelect = document.getElementById("sort-select");
 
-    // התאמת המזהים למזהים הקיימים ב-search-venue.html
-    const venueSearchForm = document.getElementById('venue-search-form');
-    const venuesContainer = document.getElementById('venues-cards-container');
-    const venueEmptyState = document.getElementById('empty-state-card');
-    const venueResultsCount = document.getElementById('results-count');
+    let lastFilteredVenues = [];
+    let lastSearchParams = { guests: 300, date: savedEventDate || "" };
 
-    if (venueSearchForm && venuesContainer && typeof VENUES_DATA !== 'undefined') {
-        
-        if (venueResultsCount) venueResultsCount.textContent = 'מלאו את שדות הסינון ולחצו על חיפוש';
-        venuesContainer.innerHTML = '<div class="empty-state">תוצאות החיפוש יופיעו כאן לאחר לחיצה על "חיפוש אולמות"</div>';
+    if (venueSearchForm && venuesContainer && typeof VENUES_DATA !== "undefined") {
 
-        function renderVenues(venuesList, guestsCount = null) {
-            venuesContainer.innerHTML = '';
+        function sortVenuesList(list, sortBy, guestsCount) {
+            const copy = [...list];
+            if (sortBy === "price-asc") {
+                copy.sort((a, b) => (a.pricePerPlate * guestsCount) - (b.pricePerPlate * guestsCount));
+            } else if (sortBy === "price-desc") {
+                copy.sort((a, b) => (b.pricePerPlate * guestsCount) - (a.pricePerPlate * guestsCount));
+            } else if (sortBy === "capacity-desc") {
+                copy.sort((a, b) => b.maxGuests - a.maxGuests);
+            }
+            return copy;
+        }
 
-            if (venuesList.length === 0) {
-                if (venueEmptyState) venueEmptyState.classList.remove('hidden');
-                if (venueResultsCount) venueResultsCount.textContent = '0 אולמות נמצאו';
+        function renderVenues(venuesList) {
+            venuesContainer.innerHTML = "";
+            const guestsCount = lastSearchParams.guests || 300;
+            const sortBy = sortSelect ? sortSelect.value : "price-asc";
+            const sortedList = sortVenuesList(venuesList, sortBy, guestsCount);
+
+            if (venueResultsCount) {
+                venueResultsCount.textContent = sortedList.length;
+            }
+
+            if (sortedList.length === 0) {
+                if (venueEmptyState) venueEmptyState.classList.remove("hidden");
                 return;
             }
 
-            if (venueEmptyState) venueEmptyState.classList.add('hidden');
-            if (venueResultsCount) venueResultsCount.textContent = `${venuesList.length} אולמות נמצאו`;
+            if (venueEmptyState) venueEmptyState.classList.add("hidden");
 
-            venuesList.forEach(venue => {
-                const calcGuests = guestsCount || 300;
-                const totalCost = venue.pricePerPlate * calcGuests;
-                
-                const costText = guestsCount 
-                    ? `עלות משוערת (${guestsCount} מוזמנים): ₪${totalCost.toLocaleString()}`
-                    : `מחיר משוער ל-300 מוזמנים: ₪${totalCost.toLocaleString()}`;
+            const savedItems = getSavedEventItems();
 
-                const card = document.createElement('div');
-                card.className = 'card card-bordered venue-card';
+            for (const venue of sortedList) {
+                const totalCost = venue.pricePerPlate * guestsCount;
+                const isAlreadySaved = savedItems.some(item => item.type === "venue" && item.id === venue.id);
+                const btnClass = isAlreadySaved ? "btn btn-primary btn-block save-venue-btn" : "btn btn-dark btn-block save-venue-btn";
+                const btnText = isAlreadySaved ? "שמור באירוע שלי ✓" : "שמירה לאירוע שלי";
+
+                const card = document.createElement("article");
+                card.className = "card card-bordered venue-card";
                 card.innerHTML = `
                     <div class="card-img-placeholder">${venue.image} ${venue.name}</div>
                     <h3>${venue.name}</h3>
-                    <p><strong>אזור:</strong> ${venue.regionName}</p>
+                    <p><strong>אזור:</strong> ${venue.regionName} | <strong>סגנון:</strong> ${venue.styleName}</p>
                     <p><strong>קיבולת:</strong> ${venue.minGuests} - ${venue.maxGuests} אורחים</p>
                     <p><strong>מחיר למנה:</strong> ₪${venue.pricePerPlate}</p>
-                    <p style="margin-top: 8px; color: var(--primary-color); font-weight: bold;">
-                        ${costText}
-                    </p>
-                    <button class="btn btn-dark btn-block select-venue-btn" style="margin-top: 15px;" data-id="${venue.id}">שמירה לאירוע שלי</button>
+                    <p><strong>עלות משוערת (${guestsCount} אורחים):</strong> ₪${totalCost.toLocaleString()}</p>
+                    <button type="button" class="${btnClass}" data-venue-id="${venue.id}">
+                        ${btnText}
+                    </button>
                 `;
                 venuesContainer.appendChild(card);
+            }
+        }
+
+        // טעינה ראשונית (אם יש תאריך שמור, נסנן מראש לפי זמינות)
+        lastFilteredVenues = savedEventDate
+            ? VENUES_DATA.filter(v => isItemAvailableOnDate("venue", v.id, savedEventDate))
+            : [...VENUES_DATA];
+        renderVenues(lastFilteredVenues);
+
+        if (sortSelect) {
+            sortSelect.addEventListener("change", () => {
+                renderVenues(lastFilteredVenues);
             });
         }
 
-        venueSearchForm.addEventListener('submit', (e) => {
+        venueSearchForm.addEventListener("submit", (e) => {
             e.preventDefault();
-            
-            // התאמת מזהה שדה התאריך ל-HTML
-            const searchDateInput = document.getElementById('event-date');
-            if (searchDateInput) clearError(searchDateInput);
+            clearFormErrors(venueSearchForm);
 
-            if (searchDateInput && searchDateInput.value) {
-                const selDate = new Date(searchDateInput.value);
-                selDate.setHours(0, 0, 0, 0);
-                if (selDate < todayObj) {
-                    showError(searchDateInput, 'נא לבחור תאריך עתידי בלבד');
-                    return;
-                }
+            const dateVal = document.getElementById("event-date").value;
+            const guestsVal = document.getElementById("event-guests").value;
+            const budgetVal = document.getElementById("venue-budget").value;
+
+            const selectedRegions = Array.from(
+                document.querySelectorAll('input[name="region"]:checked')
+            ).map(cb => cb.value);
+
+            const selectedStyles = Array.from(
+                document.querySelectorAll('input[name="style"]:checked')
+            ).map(cb => cb.value);
+
+            if (!dateVal) {
+                showFieldError("event-date", "error-date", "נא לבחור תאריך לאירוע");
+                return;
             }
-            
-            // התאמת מזהי שדות האורחים והתקציב ל-HTML
-            const guestsInputVal = document.getElementById('event-guests')?.value;
-            const budgetInputVal = document.getElementById('venue-budget')?.value;
+            if (dateVal < todayStr) {
+                showFieldError("event-date", "error-date", "נא לבחור תאריך מהיום והלאה בלבד");
+                return;
+            }
 
-            const selectedGuests = guestsInputVal ? parseInt(guestsInputVal) : null;
-            const maxBudget = budgetInputVal ? parseInt(budgetInputVal) : Infinity;
-            
-            const selectedRegions = Array.from(document.querySelectorAll('input[name="region"]:checked'))
-                .map(cb => cb.value);
+            const guestsNum = parseInt(guestsVal, 10);
+            if (!guestsNum || guestsNum < 20 || guestsNum > 1500) {
+                showFieldError("event-guests", "error-guests", "נא להזין מספר אורחים בין 20 ל-1500");
+                return;
+            }
 
-            const filtered = VENUES_DATA.filter(venue => {
-                const matchRegion = selectedRegions.length === 0 || selectedRegions.includes(venue.region);
-                const matchGuests = selectedGuests === null || (selectedGuests >= venue.minGuests && selectedGuests <= venue.maxGuests);
-                const calcGuestsForBudget = selectedGuests || 300;
-                const totalCost = venue.pricePerPlate * calcGuestsForBudget;
-                const matchBudget = totalCost <= maxBudget;
+            const budgetNum = parseInt(budgetVal, 10);
+            if (!budgetNum || budgetNum <= 0) {
+                showFieldError("venue-budget", "error-budget", "נא להזין תקציב תקין לאולם");
+                return;
+            }
 
-                return matchRegion && matchGuests && matchBudget;
+            if (selectedRegions.length === 0) {
+                showFieldError("", "error-region", "יש לבחור לפחות אזור אחד");
+                return;
+            }
+
+            setSavedEventDate(dateVal);
+            lastSearchParams = { guests: guestsNum, date: dateVal };
+
+            lastFilteredVenues = VENUES_DATA.filter(venue => {
+                const matchDate = isItemAvailableOnDate("venue", venue.id, dateVal);
+                const matchRegion = selectedRegions.includes(venue.region);
+                const matchStyle = selectedStyles.length === 0 || selectedStyles.includes(venue.style);
+                const matchGuests = guestsNum >= venue.minGuests && guestsNum <= venue.maxGuests;
+                const totalCost = venue.pricePerPlate * guestsNum;
+                const matchBudget = totalCost <= budgetNum;
+
+                return matchDate && matchRegion && matchStyle && matchGuests && matchBudget;
             });
 
-            renderVenues(filtered, selectedGuests);
+            renderVenues(lastFilteredVenues);
+        });
+
+        // שמירת אולם לאירוע שלי
+        venuesContainer.addEventListener("click", (e) => {
+            const btn = e.target.closest(".save-venue-btn");
+            if (!btn) return;
+
+            const currentDateInputVal = document.getElementById("event-date")?.value || lastSearchParams.date || getSavedEventDate();
+            if (!currentDateInputVal) {
+                clearFormErrors(venueSearchForm);
+                showFieldError("event-date", "error-date", "נא לבחור תאריך אירוע לפני שמירת אולם");
+                return;
+            }
+            if (currentDateInputVal < todayStr) {
+                clearFormErrors(venueSearchForm);
+                showFieldError("event-date", "error-date", "נא לבחור תאריך מהיום והלאה בלבד");
+                return;
+            }
+
+            const venueId = parseInt(btn.getAttribute("data-venue-id"), 10);
+            const venue = VENUES_DATA.find(v => v.id === venueId);
+            if (!venue) return;
+
+            if (!isItemAvailableOnDate("venue", venue.id, currentDateInputVal)) {
+                alert(`מצטערים, האולם "${venue.name}" תפוס בתאריך ${formatDisplayDate(currentDateInputVal)}. בחרו תאריך אחר או אולם פנוי.`);
+                return;
+            }
+
+            setSavedEventDate(currentDateInputVal);
+            lastSearchParams.date = currentDateInputVal;
+
+            const guestsInputVal = parseInt(document.getElementById("event-guests")?.value, 10);
+            const guestsCount = guestsInputVal || lastSearchParams.guests || 300;
+            const totalCost = venue.pricePerPlate * guestsCount;
+            const detailsText = `${guestsCount} אורחים (₪${venue.pricePerPlate} למנה)`;
+
+            const result = saveEventItem({
+                id: venue.id,
+                type: "venue",
+                categoryName: "אולם",
+                name: venue.name,
+                details: detailsText,
+                price: totalCost
+            });
+
+            if (result.saved) {
+                renderVenues(lastFilteredVenues);
+                const actionMsg = result.replaced ? "הוחלף ונשמר" : "נשמר";
+                alert(`האולם "${venue.name}" ${actionMsg} בהצלחה לעמוד "האירוע שלי"!`);
+            }
         });
     }
 
     /* ==========================================
        5. חיפוש וסינון ספקים דינמי (suppliers.html)
        ========================================== */
-    const suppliersSearchForm = document.getElementById('search-suppliers-form');
-    const suppliersContainer = document.getElementById('suppliers-container');
-    const cateringCheckbox = document.getElementById('catering-checkbox');
-    const cateringGuestsGroup = document.getElementById('catering-guests-group');
-    const supplierResultsCount = document.getElementById('suppliers-results-count');
+    const suppliersSearchForm = document.getElementById("search-suppliers-form");
+    const suppliersContainer = document.getElementById("suppliers-container");
+    const cateringCheckbox = document.getElementById("catering-checkbox");
+    const cateringGuestsGroup = document.getElementById("catering-guests-group");
+    const supplierResultsCount = document.getElementById("suppliers-results-count");
+
+    let lastFilteredSuppliers = savedEventDate
+        ? SUPPLIERS_DATA.filter(s => isItemAvailableOnDate("supplier", s.id, savedEventDate))
+        : [...SUPPLIERS_DATA];
+    let lastSupplierParams = { guests: null, date: savedEventDate || "" };
 
     if (cateringCheckbox && cateringGuestsGroup) {
-        cateringCheckbox.addEventListener('change', () => {
+        cateringCheckbox.addEventListener("change", () => {
             if (cateringCheckbox.checked) {
-                cateringGuestsGroup.classList.remove('hidden');
+                cateringGuestsGroup.classList.remove("hidden");
             } else {
-                cateringGuestsGroup.classList.add('hidden');
+                cateringGuestsGroup.classList.add("hidden");
             }
         });
     }
 
-    if (suppliersSearchForm && suppliersContainer && typeof SUPPLIERS_DATA !== 'undefined') {
+    if (suppliersSearchForm && suppliersContainer && typeof SUPPLIERS_DATA !== "undefined") {
 
-        if (supplierResultsCount) supplierResultsCount.textContent = 'מלאו את פרטי הסינון ולחצו על סינון ספקים';
-        suppliersContainer.innerHTML = '<div class="empty-state">תוצאות החיפוש יופיעו כאן לאחר לחיצה על "סינון ספקים"</div>';
+        function calculateSupplierPrice(supplier, guestsCount) {
+            if (supplier.category === "catering" && guestsCount && supplier.pricePerPlate) {
+                return supplier.pricePerPlate * guestsCount;
+            }
+            return supplier.price;
+        }
 
         function renderSuppliers(suppliersList) {
-            suppliersContainer.innerHTML = '';
+            suppliersContainer.innerHTML = "";
 
             if (suppliersList.length === 0) {
-                suppliersContainer.innerHTML = '<div class="empty-state">לא נמצאו ספקים התואמים את הסינון שלך</div>';
-                if (supplierResultsCount) supplierResultsCount.textContent = '0 ספקים נמצאו';
+                suppliersContainer.innerHTML = '<div class="empty-state">לא נמצאו ספקים פנויים התואמים את הסינון שלך</div>';
+                if (supplierResultsCount) supplierResultsCount.textContent = "נמצאו 0 ספקים";
                 return;
             }
 
-            if (supplierResultsCount) supplierResultsCount.textContent = `${suppliersList.length} ספקים נמצאו`;
+            if (supplierResultsCount) {
+                supplierResultsCount.textContent = `נמצאו ${suppliersList.length} ספקים`;
+            }
 
-            suppliersList.forEach(supplier => {
-                const card = document.createElement('div');
-                card.className = 'card card-bordered supplier-card';
+            const savedItems = getSavedEventItems();
+
+            for (const supplier of suppliersList) {
+                const finalPrice = calculateSupplierPrice(supplier, lastSupplierParams.guests);
+                const cateringNote = (supplier.category === "catering" && lastSupplierParams.guests)
+                    ? ` (לפי ${lastSupplierParams.guests} מוזמנים)`
+                    : "";
+
+                const isAlreadySaved = savedItems.some(item => item.type === "supplier" && item.id === supplier.id);
+                const btnClass = isAlreadySaved ? "btn btn-primary btn-block save-supplier-btn" : "btn btn-dark btn-block save-supplier-btn";
+                const btnText = isAlreadySaved ? "שמור באירוע שלי ✓" : "שמירה לאירוע שלי";
+
+                const card = document.createElement("article");
+                card.className = "card card-bordered supplier-card";
                 card.innerHTML = `
                     <div class="card-img-placeholder">${supplier.image} ${supplier.name}</div>
                     <h3>${supplier.name}</h3>
                     <p><strong>קטגוריה:</strong> ${supplier.categoryName}</p>
                     <p><strong>דירוג:</strong> ⭐ ${supplier.rating}</p>
-                    <p><strong>מחיר משוער:</strong> ₪${supplier.price.toLocaleString()}</p>
-                    <button class="btn btn-dark btn-block" style="margin-top: 15px;">שמירה לאירוע שלי</button>
+                    <p><strong>מחיר משוער:</strong> ₪${finalPrice.toLocaleString()}${cateringNote}</p>
+                    <button type="button" class="${btnClass}" data-supplier-id="${supplier.id}">
+                        ${btnText}
+                    </button>
                 `;
                 suppliersContainer.appendChild(card);
-            });
+            }
         }
 
-        suppliersSearchForm.addEventListener('submit', (e) => {
+        renderSuppliers(lastFilteredSuppliers);
+
+        suppliersSearchForm.addEventListener("submit", (e) => {
             e.preventDefault();
-            clearAllFormErrors(suppliersSearchForm);
+            clearFormErrors(suppliersSearchForm);
 
-            const selectedCategories = Array.from(document.querySelectorAll('input[name="supplier-type"]:checked'))
-                .map(cb => cb.value);
-
-            const checkboxGroupContainer = suppliersSearchForm.querySelector('.checkbox-group');
+            const selectedCategories = Array.from(
+                document.querySelectorAll('input[name="supplier-type"]:checked')
+            ).map(cb => cb.value);
 
             if (selectedCategories.length === 0) {
-                showGroupError(checkboxGroupContainer, 'יש לבחור לפחות קטגוריית ספק אחת');
+                alert("יש לבחור לפחות קטגוריית ספק אחת");
                 return;
             }
 
-            const supplierDateInput = document.getElementById('supplier-date');
-            if (supplierDateInput && supplierDateInput.value) {
-                const selDate = new Date(supplierDateInput.value);
-                selDate.setHours(0, 0, 0, 0);
-                if (selDate < todayObj) {
-                    showError(supplierDateInput, 'נא לבחור תאריך עתידי בלבד');
-                    return;
-                }
+            const supplierDateInput = document.getElementById("supplier-date");
+            const dateVal = supplierDateInput ? supplierDateInput.value : "";
+
+            if (!dateVal) {
+                showDynamicError(supplierDateInput, "נא לבחור תאריך אירוע");
+                return;
+            }
+            if (dateVal < todayStr) {
+                showDynamicError(supplierDateInput, "נא לבחור תאריך מהיום והלאה בלבד");
+                return;
             }
 
-            const maxBudgetVal = document.getElementById('supplier-max-budget')?.value;
-            const maxBudget = maxBudgetVal ? parseInt(maxBudgetVal) : Infinity;
+            setSavedEventDate(dateVal);
 
-            const filtered = SUPPLIERS_DATA.filter(supplier => {
+            const guestsInputVal = document.getElementById("supplier-guests")?.value;
+            const guestsNum = guestsInputVal ? parseInt(guestsInputVal, 10) : null;
+
+            const maxBudgetVal = document.getElementById("supplier-max-budget")?.value;
+            const maxBudget = maxBudgetVal ? parseInt(maxBudgetVal, 10) : Infinity;
+
+            lastSupplierParams = { guests: guestsNum, date: dateVal };
+
+            lastFilteredSuppliers = SUPPLIERS_DATA.filter(supplier => {
+                const matchDate = isItemAvailableOnDate("supplier", supplier.id, dateVal);
                 const matchCategory = selectedCategories.includes(supplier.category);
-                const matchBudget = supplier.price <= maxBudget;
-                return matchCategory && matchBudget;
+                const calculatedPrice = calculateSupplierPrice(supplier, guestsNum);
+                const matchBudget = calculatedPrice <= maxBudget;
+                return matchDate && matchCategory && matchBudget;
             });
 
-            renderSuppliers(filtered);
+            renderSuppliers(lastFilteredSuppliers);
+        });
+
+        // שמירת ספק לאירוע שלי
+        suppliersContainer.addEventListener("click", (e) => {
+            const btn = e.target.closest(".save-supplier-btn");
+            if (!btn) return;
+
+            const supplierDateInput = document.getElementById("supplier-date");
+            const currentDateVal = supplierDateInput?.value || lastSupplierParams.date || getSavedEventDate();
+
+            if (!currentDateVal) {
+                clearFormErrors(suppliersSearchForm);
+                showDynamicError(supplierDateInput, "נא לבחור תאריך אירוע לפני שמירת ספק");
+                return;
+            }
+            if (currentDateVal < todayStr) {
+                clearFormErrors(suppliersSearchForm);
+                showDynamicError(supplierDateInput, "נא לבחור תאריך מהיום והלאה בלבד");
+                return;
+            }
+
+            const supplierId = parseInt(btn.getAttribute("data-supplier-id"), 10);
+            const supplier = SUPPLIERS_DATA.find(s => s.id === supplierId);
+            if (!supplier) return;
+
+            if (!isItemAvailableOnDate("supplier", supplier.id, currentDateVal)) {
+                alert(`מצטערים, הספק "${supplier.name}" תפוס בתאריך ${formatDisplayDate(currentDateVal)}. בחרו תאריך אחר או ספק פנוי.`);
+                return;
+            }
+
+            setSavedEventDate(currentDateVal);
+            lastSupplierParams.date = currentDateVal;
+
+            const guestsInputVal = parseInt(document.getElementById("supplier-guests")?.value, 10);
+            const effectiveGuests = guestsInputVal || lastSupplierParams.guests;
+            const finalPrice = calculateSupplierPrice(supplier, effectiveGuests);
+
+            let detailsText = supplier.category === "catering" && effectiveGuests
+                ? `קייטרינג ל-${effectiveGuests} מוזמנים`
+                : "חבילת שירות מלאה";
+
+            const result = saveEventItem({
+                id: supplier.id,
+                type: "supplier",
+                categoryName: supplier.categoryName,
+                name: supplier.name,
+                details: detailsText,
+                price: finalPrice
+            });
+
+            if (result.saved) {
+                renderSuppliers(lastFilteredSuppliers);
+                const actionMsg = result.replaced ? "הוחלף ונשמר" : "נשמר";
+                alert(`הספק "${supplier.name}" ${actionMsg} בהצלחה לעמוד "האירוע שלי"!`);
+            }
         });
     }
 
     /* ==========================================
-       6. עמוד האירוע שלי: עריכת תקציב + הסרה מטבלה (my-event.html)
+       6. עמוד האירוע שלי: תאריך מרכזי, התראות זמינות, תקציב והסרה (my-event.html)
        ========================================== */
-    const budgetModal = document.getElementById('budget-modal');
-    
-    // פתיחה וסגירה של מודאל עריכת תקציב
-    document.addEventListener('click', (e) => {
-        const btn = e.target.closest('button, a');
-        if (btn) {
-            const btnText = btn.textContent.trim();
-            if (btnText.includes('עריכת תקציב') || btn.id === 'open-budget-modal') {
-                if (budgetModal) budgetModal.classList.remove('hidden');
-            }
-            if (btn.id === 'close-budget-modal' || btn.classList.contains('close-modal-btn')) {
-                if (budgetModal) budgetModal.classList.add('hidden');
-            }
+    const myEventTbody = document.getElementById("my-event-tbody");
+    const budgetModal = document.getElementById("budget-modal");
+    const openBudgetModalBtn = document.getElementById("open-budget-modal");
+    const closeBudgetModalBtn = document.getElementById("close-budget-modal");
+    const editBudgetForm = document.getElementById("edit-budget-form");
+
+    const dateModal = document.getElementById("date-modal");
+    const openDateModalBtn = document.getElementById("open-date-modal");
+    const closeDateModalBtn = document.getElementById("close-date-modal");
+    const editDateForm = document.getElementById("edit-date-form");
+
+    function renderMyEventPage() {
+        if (!myEventTbody) return;
+
+        const items = getSavedEventItems();
+        const totalBudget = getSavedTotalBudget();
+        const currentEventDate = getSavedEventDate();
+        let usedBudget = 0;
+        let hasUnavailableItems = false;
+
+        // עדכון תצוגת תאריך האירוע המרכזי
+        const dateDisplayEl = document.getElementById("my-event-date-display");
+        if (dateDisplayEl) {
+            dateDisplayEl.textContent = currentEventDate
+                ? `תאריך החתונה הנבחר: ${formatDisplayDate(currentEventDate)}`
+                : "טרם נבחר תאריך לאירוע (לחצו על 'עריכת תאריך' לקביעת תאריך)";
         }
-    });
 
-    let currentTotalBudget = 250000;
+        myEventTbody.innerHTML = "";
 
-    function updateBudgetSummary() {
-        // מציאת השורות בטבלה
-        const tableRows = document.querySelectorAll('table tr, .suppliers-table tr, tbody tr');
-        let totalUsed = 0;
-
-        tableRows.forEach(row => {
-            const cells = row.querySelectorAll('td');
-            cells.forEach(cell => {
-                const text = cell.textContent.trim();
-                if (text.includes('₪')) {
-                    const num = parseInt(text.replace(/[^\d]/g, ''), 10);
-                    if (!isNaN(num) && num > 0) {
-                        totalUsed += num;
-                    }
+        if (items.length === 0) {
+            myEventTbody.innerHTML = `
+                <tr>
+                    <td colspan="5" class="text-center">
+                        עדיין לא שמרת אולם או ספקים לאירוע. 
+                        <a href="search-venue.html" class="btn-link">לחצו כאן לחיפוש אולם</a>
+                    </td>
+                </tr>
+            `;
+        } else {
+            items.forEach((item, index) => {
+                usedBudget += item.price;
+                const isAvailable = isItemAvailableOnDate(item.type, item.id, currentEventDate);
+                if (!isAvailable) {
+                    hasUnavailableItems = true;
                 }
-            });
-        });
 
-        const remaining = currentTotalBudget - totalUsed;
-        const percentage = Math.min((totalUsed / currentTotalBudget) * 100, 100);
+                const statusBadge = currentEventDate
+                    ? (isAvailable
+                        ? `<br><span class="status-badge-available">פנוי בתאריך האירוע ✓</span>`
+                        : `<br><span class="status-badge-unavailable">תפוס בתאריך זה!</span>`)
+                    : "";
 
-        const totalBudgetValEl = document.getElementById('total-budget-val');
-        const usedBudgetValEl = document.getElementById('used-budget-val');
-        const remainingBudgetValEl = document.getElementById('remaining-budget-val');
+                const replaceLink = !isAvailable
+                    ? `<a href="${item.type === "venue" ? "search-venue.html" : "suppliers.html"}" class="btn btn-dark btn-sm">החלפה</a> `
+                    : "";
 
-        if (totalBudgetValEl) {
-            totalBudgetValEl.textContent = `₪${currentTotalBudget.toLocaleString()}`;
-        }
-        if (usedBudgetValEl) {
-            usedBudgetValEl.textContent = `₪${totalUsed.toLocaleString()}`;
-        }
-        if (remainingBudgetValEl) {
-            remainingBudgetValEl.textContent = `₪${remaining.toLocaleString()}`;
-        }
-
-        if (!totalBudgetValEl || !usedBudgetValEl || !remainingBudgetValEl) {
-            document.querySelectorAll('p, div, span').forEach(el => {
-                if (el.children.length === 0) {
-                    if (el.textContent.includes('תקציב כולל:')) {
-                        el.textContent = `תקציב כולל: ₪${currentTotalBudget.toLocaleString()}`;
-                    } else if (el.textContent.includes('נוצל:')) {
-                        el.textContent = `נוצל: ₪${totalUsed.toLocaleString()}`;
-                    } else if (el.textContent.includes('נשאר:')) {
-                        el.textContent = `נשאר: ₪${remaining.toLocaleString()}`;
-                    }
+                const tr = document.createElement("tr");
+                if (!isAvailable) {
+                    tr.className = "row-unavailable";
                 }
+
+                tr.innerHTML = `
+                    <td>${item.categoryName}</td>
+                    <td>${item.name}</td>
+                    <td>${item.details || "-"}${statusBadge}</td>
+                    <td>₪${item.price.toLocaleString()}</td>
+                    <td>
+                        ${replaceLink}
+                        <button type="button" class="btn btn-outline btn-sm remove-item-btn" data-index="${index}">
+                            הסרה
+                        </button>
+                    </td>
+                `;
+                myEventTbody.appendChild(tr);
             });
         }
 
-        const progressBar = document.querySelector('.progress-bar, #budget-progress-bar');
-        if (progressBar) {
-            progressBar.style.width = `${percentage}%`;
+        // הצגת או הסתרת התראת הזמינות בראש הטבלה
+        const alertBox = document.getElementById("availability-alert-box");
+        const alertDateSpan = document.getElementById("alert-event-date");
+        if (alertBox) {
+            if (hasUnavailableItems && currentEventDate) {
+                if (alertDateSpan) alertDateSpan.textContent = formatDisplayDate(currentEventDate);
+                alertBox.classList.remove("hidden");
+            } else {
+                alertBox.classList.add("hidden");
+            }
+        }
+
+        // עדכון סיכום התקציב
+        const remainingBudget = totalBudget - usedBudget;
+        const percentage = Math.min(Math.max((usedBudget / totalBudget) * 100, 0), 100);
+
+        const totalEl = document.getElementById("total-budget-val");
+        const usedEl = document.getElementById("used-budget-val");
+        const remainingEl = document.getElementById("remaining-budget-val");
+        const progressBar = document.getElementById("budget-progress-bar");
+        const warningMsg = document.getElementById("budget-warning-msg");
+
+        if (totalEl) totalEl.textContent = `₪${totalBudget.toLocaleString()}`;
+        if (usedEl) usedEl.textContent = `₪${usedBudget.toLocaleString()}`;
+        if (remainingEl) remainingEl.textContent = `₪${remainingBudget.toLocaleString()}`;
+        if (progressBar) progressBar.style.width = `${percentage}%`;
+
+        if (warningMsg) {
+            if (remainingBudget < 0) {
+                warningMsg.classList.remove("hidden");
+            } else {
+                warningMsg.classList.add("hidden");
+            }
         }
     }
 
-    // מנגנון הסרה
-    document.addEventListener('click', (e) => {
-        const btn = e.target.closest('button');
-        if (btn && btn.textContent.trim() === 'הסרה') {
-            const row = btn.closest('tr');
-            if (row) {
-                row.remove();
-                updateBudgetSummary();
-            }
-        }
-    });
+    if (myEventTbody) {
+        renderMyEventPage();
 
-    // טופס עדכון תקציב
-    const editBudgetForm = document.getElementById('edit-budget-form');
+        myEventTbody.addEventListener("click", (e) => {
+            const removeBtn = e.target.closest(".remove-item-btn");
+            if (!removeBtn) return;
+
+            const index = parseInt(removeBtn.getAttribute("data-index"), 10);
+            removeEventItemByIndex(index);
+            renderMyEventPage();
+        });
+    }
+
+    // Modal עריכת תקציב
+    if (openBudgetModalBtn && budgetModal) {
+        openBudgetModalBtn.addEventListener("click", () => {
+            const input = document.getElementById("new-total-budget");
+            if (input) input.value = getSavedTotalBudget();
+            budgetModal.classList.remove("hidden");
+        });
+    }
+
+    if (closeBudgetModalBtn && budgetModal) {
+        closeBudgetModalBtn.addEventListener("click", () => {
+            clearFormErrors(editBudgetForm);
+            budgetModal.classList.add("hidden");
+        });
+    }
+
     if (editBudgetForm) {
-        editBudgetForm.addEventListener('submit', (e) => {
+        editBudgetForm.addEventListener("submit", (e) => {
             e.preventDefault();
-            const input = editBudgetForm.querySelector('input[type="number"]');
-            if (input) clearError(input);
+            clearFormErrors(editBudgetForm);
 
-            const newBudget = parseInt(input?.value || '0', 10);
+            const input = document.getElementById("new-total-budget");
+            const newBudget = parseInt(input.value, 10);
 
-            if (!newBudget || newBudget <= 0) {
-                showError(input, 'נא להזין סכום תקציב תקין הגדול מ-0');
+            if (!newBudget || newBudget < 1000) {
+                showFieldError("new-total-budget", "error-new-budget", "נא להזין תקציב תקין (לפחות ₪1,000)");
                 return;
             }
 
-            currentTotalBudget = newBudget;
-            updateBudgetSummary();
-
-            if (budgetModal) budgetModal.classList.add('hidden');
+            setSavedTotalBudget(newBudget);
+            renderMyEventPage();
+            budgetModal.classList.add("hidden");
             editBudgetForm.reset();
+        });
+    }
+
+    // Modal עריכת תאריך אירוע
+    if (openDateModalBtn && dateModal) {
+        openDateModalBtn.addEventListener("click", () => {
+            const input = document.getElementById("new-event-date");
+            if (input) {
+                input.setAttribute("min", todayStr);
+                input.value = getSavedEventDate() || "";
+            }
+            dateModal.classList.remove("hidden");
+        });
+    }
+
+    if (closeDateModalBtn && dateModal) {
+        closeDateModalBtn.addEventListener("click", () => {
+            clearFormErrors(editDateForm);
+            dateModal.classList.add("hidden");
+        });
+    }
+
+    if (editDateForm) {
+        editDateForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            clearFormErrors(editDateForm);
+
+            const input = document.getElementById("new-event-date");
+            const newDate = input ? input.value : "";
+
+            if (!newDate) {
+                showFieldError("new-event-date", "error-new-date", "נא לבחור תאריך חדש לאירוע");
+                return;
+            }
+            if (newDate < todayStr) {
+                showFieldError("new-event-date", "error-new-date", "נא לבחור תאריך מהיום והלאה בלבד");
+                return;
+            }
+
+            setSavedEventDate(newDate);
+            renderMyEventPage();
+            dateModal.classList.add("hidden");
         });
     }
 });

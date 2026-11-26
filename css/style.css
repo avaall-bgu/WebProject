@@ -543,3 +543,47 @@ select:focus {
     margin-top: 40px;
     font-size: 0.95rem;
 }
+
+/* ==========================================
+   התראות זמינות ופריטים תפוסים בעמוד "האירוע שלי"
+   ========================================== */
+.event-date-section {
+    margin-bottom: 1.5rem;
+}
+
+.availability-alert {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeeba;
+    border-radius: 8px;
+    padding: 0.9rem 1.2rem;
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+}
+
+.row-unavailable {
+    opacity: 0.65;
+    background-color: #fdf2f2;
+}
+
+.status-badge-unavailable {
+    display: inline-block;
+    background-color: #dc3545;
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+    border-radius: 4px;
+    margin-top: 0.3rem;
+}
+
+.status-badge-available {
+    display: inline-block;
+    background-color: #e6f4ea;
+    color: #1e7e34;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.2rem 0.55rem;
+    border-radius: 4px;
+    margin-top: 0.3rem;
+}

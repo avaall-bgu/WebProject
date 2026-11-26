@@ -64,7 +64,7 @@
 
                         <div class="form-group">
                             <label>אזור * (אפשר לבחור כמה)</label>
-                            <div class="checkbox-group">
+                            <div class="checkbox-group" id="region-checkbox-group">
                                 <label><input type="checkbox" name="region" value="north"> צפון</label>
                                 <label><input type="checkbox" name="region" value="center" checked> מרכז</label>
                                 <label><input type="checkbox" name="region" value="jerusalem"> ירושלים</label>
@@ -74,13 +74,12 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="venue-style">סגנון (לא חובה)</label>
-                            <select id="venue-style" name="style">
-                                <option value="">הכל</option>
-                                <option value="garden">גן אירועים</option>
-                                <option value="hall">אולם</option>
-                                <option value="nature">טבע</option>
-                            </select>
+                            <label>סגנון (אפשר לבחור כמה)</label>
+                            <div class="checkbox-group" id="style-checkbox-group">
+                                <label><input type="checkbox" name="style" value="garden"> גן אירועים</label>
+                                <label><input type="checkbox" name="style" value="hall"> אולם</label>
+                                <label><input type="checkbox" name="style" value="nature"> טבע</label>
+                            </div>
                         </div>
 
                         <button type="submit" class="btn btn-dark btn-block">מצאו לי אולם</button>
