@@ -13,37 +13,40 @@
 
     <header class="main-header">
         <div class="header-container">
-            <div class="logo-box">
-                <a href="index.html" class="logo">לוגו | חתונה בקליק</a>
-            </div>
+            <a href="index.html" class="logo">
+                <img src="images/חופה.png" alt="לוגו חתונה בקליק" class="logo-img">
+                <span>חתונה בקליק</span>
+            </a>
+
             <button class="mobile-menu-btn" aria-label="פתח תפריט">☰</button>
+
             <nav class="main-nav">
                 <ul>
-                    <li><a href="index.html">בית</a></li>
+                    <li><a href="index.html">דף הבית</a></li>
                     <li><a href="search-venue.html" class="active">חיפוש אולם</a></li>
                     <li><a href="suppliers.html">ספקים</a></li>
                     <li><a href="my-event.html">האירוע שלי</a></li>
                 </ul>
             </nav>
+
             <div class="auth-buttons" id="nav-auth-area">
                 <a href="auth.html" class="btn btn-outline nav-auth-btn">התחברות</a>
             </div>
         </div>
     </header>
 
-    <main class="container page-layout">
+    <main class="container">
         <h1>חיפוש אולם</h1>
 
         <div class="search-venue-grid">
             <!-- Sidebar / Form Filter -->
             <aside class="search-sidebar">
-                <div class="card">
+                <div class="card card-bordered">
                     <h2>פרטי האירוע</h2>
                     <form id="venue-search-form" novalidate>
-                        <!-- תאריך: תכונת min מבטיחה שלא ניתן לבחור תאריך מן העבר -->
                         <div class="form-group">
                             <label for="event-date">תאריך האירוע *</label>
-                            <input type="date" id="event-date" name="date" required min="2026-11-09">
+                            <input type="date" id="event-date" name="date" required>
                             <span class="error-message" id="error-date"></span>
                         </div>
 
@@ -59,7 +62,6 @@
                             <span class="error-message" id="error-budget"></span>
                         </div>
 
-                        <!-- אזור: אפשרות לבחירה מרובה במקביל (למשל גם צפון וגם דרום) -->
                         <div class="form-group">
                             <label>אזור * (אפשר לבחור כמה)</label>
                             <div class="checkbox-group">
@@ -113,8 +115,8 @@
     </main>
 
     <footer class="main-footer">
-        <div class="container footer-container">
-            <p>© 2026 חתונה בקליק | <a href="#">צרו קשר</a></p>
+        <div class="container">
+            <p>&copy; 2026 חתונה בקליק | <a href="#">צרו קשר</a></p>
         </div>
     </footer>
 

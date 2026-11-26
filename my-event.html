@@ -18,7 +18,10 @@
     <!-- Header & Navigation -->
     <header class="main-header">
         <div class="header-container">
-            <a href="index.html" class="logo">חתונה בקליק 💍</a>
+            <a href="index.html" class="logo">
+                <img src="images/חופה.png" alt="לוגו חתונה בקליק" class="logo-img">
+                <span>חתונה בקליק</span>
+            </a>
             
             <button class="mobile-menu-btn" aria-label="פתח תפריט">☰</button>
 
@@ -38,58 +41,58 @@
     </header>
 
     <!-- Main Content -->
-    <main class="container page-content">
+    <main class="container">
         
         <!-- סיכום תקציב -->
-        <section class="card card-bordered budget-section" style="margin-bottom: 30px;">
-            <div class="flex-between align-center" style="margin-bottom: 15px;">
+        <section class="card card-bordered budget-section">
+            <div class="flex-between budget-header">
                 <h2>סיכום תקציב</h2>
                 <button id="open-budget-modal" class="btn btn-dark">עריכת תקציב</button>
             </div>
 
-            <div class="budget-summary" style="line-height: 1.8; font-size: 1.1rem;">
+            <div class="budget-summary">
                 <p><strong>תקציב כולל:</strong> <span id="total-budget-val">₪250,000</span></p>
                 <p><strong>נוצל:</strong> <span id="used-budget-val">₪162,000</span></p>
                 <p><strong>נשאר:</strong> <span id="remaining-budget-val">₪88,000</span></p>
             </div>
 
             <!-- סרגל התקדמות -->
-            <div class="progress-container" style="margin-top: 15px; background-color: #e0e0e0; height: 12px; border-radius: 6px; overflow: hidden;">
-                <div id="budget-progress-bar" class="progress-bar" style="width: 64.8%; background-color: var(--primary-color, #c88d8d); height: 100%; transition: width 0.3s ease;"></div>
+            <div class="progress-container">
+                <div id="budget-progress-bar" class="progress-bar"></div>
             </div>
         </section>
 
         <!-- האולם והספקים שבחרתי -->
         <section class="card card-bordered suppliers-section">
-            <h2 style="margin-bottom: 20px;">האולם והספקים שבחרתי</h2>
+            <h2>האולם והספקים שבחרתי</h2>
 
-            <table class="suppliers-table" style="width: 100%; border-collapse: collapse; text-align: right;">
+            <table class="suppliers-table">
                 <thead>
-                    <tr style="border-bottom: 2px solid #ddd; padding-bottom: 10px;">
-                        <th style="padding: 10px;">קטגוריה</th>
-                        <th style="padding: 10px;">שם</th>
-                        <th style="padding: 10px;">מחיר</th>
-                        <th style="padding: 10px;">פעולות</th>
+                    <tr>
+                        <th>קטגוריה</th>
+                        <th>שם</th>
+                        <th>מחיר</th>
+                        <th>פעולות</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr style="border-bottom: 1px solid #eee;">
-                        <td style="padding: 12px 10px;">אולם</td>
-                        <td style="padding: 12px 10px;">שם האולם</td>
-                        <td style="padding: 12px 10px;">₪144,000</td>
-                        <td style="padding: 12px 10px;"><button class="btn btn-outline btn-sm">הסרה</button></td>
+                    <tr>
+                        <td>אולם</td>
+                        <td>שם האולם</td>
+                        <td>₪144,000</td>
+                        <td><button class="btn btn-outline btn-sm">הסרה</button></td>
                     </tr>
-                    <tr style="border-bottom: 1px solid #eee;">
-                        <td style="padding: 12px 10px;">צלם</td>
-                        <td style="padding: 12px 10px;">שם הצלם</td>
-                        <td style="padding: 12px 10px;">₪12,000</td>
-                        <td style="padding: 12px 10px;"><button class="btn btn-outline btn-sm">הסרה</button></td>
+                    <tr>
+                        <td>צלם</td>
+                        <td>שם הצלם</td>
+                        <td>₪12,000</td>
+                        <td><button class="btn btn-outline btn-sm">הסרה</button></td>
                     </tr>
-                    <tr style="border-bottom: 1px solid #eee;">
-                        <td style="padding: 12px 10px;">DJ</td>
-                        <td style="padding: 12px 10px;">שם ה-DJ</td>
-                        <td style="padding: 12px 10px;">₪6,000</td>
-                        <td style="padding: 12px 10px;"><button class="btn btn-outline btn-sm">הסרה</button></td>
+                    <tr>
+                        <td>DJ</td>
+                        <td>שם ה-DJ</td>
+                        <td>₪6,000</td>
+                        <td><button class="btn btn-outline btn-sm">הסרה</button></td>
                     </tr>
                 </tbody>
             </table>
@@ -98,15 +101,15 @@
     </main>
 
     <!-- Modal: עריכת תקציב -->
-    <div id="budget-modal" class="modal-overlay hidden">
+    <div id="budget-modal" class="modal hidden">
         <div class="modal-content card">
             <h3>עדכון תקציב כולל לאירוע</h3>
-            <form id="edit-budget-form" style="margin-top: 15px;">
+            <form id="edit-budget-form" class="modal-form">
                 <div class="form-group">
                     <label for="new-total-budget">הכנס תקציב כולל חדש (₪):</label>
                     <input type="number" id="new-total-budget" placeholder="לדוגמה: 280000" min="1000">
                 </div>
-                <div class="flex-between" style="margin-top: 20px;">
+                <div class="flex-between modal-actions">
                     <button type="submit" class="btn btn-dark">עדכן תקציב</button>
                     <button type="button" id="close-budget-modal" class="btn btn-outline">ביטול</button>
                 </div>
