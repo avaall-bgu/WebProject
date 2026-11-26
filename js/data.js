@@ -3,6 +3,15 @@
    מכילה את נתוני האולמות, הספקים, זמינות תאריכים וניהול האירוע
    ========================================== */
 
+function safeJsonParse(rawString, fallbackValue) {
+    if (!rawString) return fallbackValue;
+    try {
+        return JSON.parse(rawString);
+    } catch (e) {
+        return fallbackValue;
+    }
+}
+
 /* פונקציית עזר ליצירת תאריך עתידי יחסי (לצורך בדיקה והדגמה נוחה) */
 function getRelativeDateString(daysFromToday) {
     const d = new Date();
@@ -173,10 +182,8 @@ function setSavedEventDate(dateStr) {
 
 function getSavedEventItems() {
     const raw = localStorage.getItem(STORAGE_KEYS.EVENT_ITEMS);
-    if (!raw) {
-        return [];
-    }
-    return JSON.parse(raw);
+    const parsed = safeJsonParse(raw, []);
+    return Array.isArray(parsed) ? parsed : [];
 }
 
 /* שומר פריט חדש לאירוע ומחזיר אובייקט סטטוס: { saved: boolean, replaced: boolean } */

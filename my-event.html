@@ -83,20 +83,22 @@
                 <strong>שימו לב:</strong> חלק מהבחירות שלך אינן זמינות בתאריך האירוע הנבחר (<span id="alert-event-date"></span>). מומלץ להחליף את הפריטים המסומנים.
             </div>
 
-            <table class="suppliers-table" id="my-event-table">
-                <thead>
-                    <tr>
-                        <th>קטגוריה</th>
-                        <th>שם</th>
-                        <th>פרטים / זמינות</th>
-                        <th>מחיר</th>
-                        <th>פעולות</th>
-                    </tr>
-                </thead>
-                <tbody id="my-event-tbody">
-                    <!-- ייטען דינמית מתוך localStorage באמצעות JavaScript -->
-                </tbody>
-            </table>
+            <div class="table-responsive">
+                <table class="suppliers-table" id="my-event-table">
+                    <thead>
+                        <tr>
+                            <th>קטגוריה</th>
+                            <th>שם</th>
+                            <th>פרטים / זמינות</th>
+                            <th>מחיר</th>
+                            <th>פעולות</th>
+                        </tr>
+                    </thead>
+                    <tbody id="my-event-tbody">
+                        <!-- ייטען דינמית מתוך localStorage באמצעות JavaScript -->
+                    </tbody>
+                </table>
+            </div>
         </section>
 
     </main>
@@ -105,7 +107,7 @@
     <div id="budget-modal" class="modal hidden">
         <div class="modal-content card">
             <h3>עדכון תקציב כולל לאירוע</h3>
-            <form id="edit-budget-form" class="modal-form" novalidate>
+            <form id="edit-budget-form" class="modal-form">
                 <div class="form-group">
                     <label for="new-total-budget">הכנס תקציב כולל חדש (₪):</label>
                     <input type="number" id="new-total-budget" name="total_budget" placeholder="לדוגמה: 280000" min="1000">
@@ -123,7 +125,8 @@
     <div id="date-modal" class="modal hidden">
         <div class="modal-content card">
             <h3>עדכון תאריך האירוע</h3>
-            <form id="edit-date-form" class="modal-form" novalidate>
+            <form id="edit-date-form" class="modal-form"
+            >
                 <div class="form-group">
                     <label for="new-event-date">בחר תאריך חדש לאירוע:</label>
                     <input type="date" id="new-event-date" name="event_date">
@@ -137,10 +140,10 @@
         </div>
     </div>
 
-    <!-- Footer -->
+  <!-- Footer -->
     <footer class="main-footer">
-        <div class="container text-center">
-            <p>&copy; 2026 חתונה בקליק - פרויקט אקדמי</p>
+        <div class="container">
+            <p>&copy; 2026 חתונה בקליק | <a href="mailto:weddingAtClick@gmail.com?subject=פנייה%20מהאתר%20חתונה%20בקליק">צרו קשר</a></p>
         </div>
     </footer>
 

@@ -587,3 +587,31 @@ select:focus {
     border-radius: 4px;
     margin-top: 0.3rem;
 }
+
+/* ==========================================
+   השלמות עיצוב: ברכת משתמש, אזהרת תקציב וטבלה רספונסיבית
+   ========================================== */
+.auth-buttons {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.user-greeting {
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.budget-warning {
+    color: var(--error-red);
+    font-weight: 700;
+    margin-top: 8px;
+}
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+.table-responsive .suppliers-table {
+    min-width: 560px;
+}
