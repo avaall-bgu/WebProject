@@ -18,7 +18,10 @@
     <!-- Header & Navigation -->
     <header class="main-header">
         <div class="header-container">
-            <a href="index.html" class="logo">חתונה בקליק 💍</a>
+            <a href="index.html" class="logo">
+                <img src="images/חופה.png" alt="לוגו חתונה בקליק" class="logo-img">
+                <span>חתונה בקליק</span>
+            </a>
             
             <button class="mobile-menu-btn" aria-label="פתח תפריט">☰</button>
 
@@ -38,8 +41,8 @@
     </header>
 
     <!-- Main Content -->
-    <main class="container page-content flex-center">
-        <div class="auth-box card card-bordered">
+    <main class="container">
+        <div class="auth-container card card-bordered">
             
             <!-- טופס התחברות -->
             <form id="login-form">
@@ -47,17 +50,17 @@
                 
                 <div class="form-group">
                     <label for="login-email">כתובת אימייל:</label>
-                    <input type="email" id="login-email" placeholder="name@example.com">
+                    <input type="email" id="login-email" name="login_email" placeholder="name@example.com">
                 </div>
 
                 <div class="form-group">
                     <label for="login-password">סיסמה:</label>
-                    <input type="password" id="login-password" placeholder="הזן סיסמה">
+                    <input type="password" id="login-password" name="login_password" placeholder="הזן סיסמה">
                 </div>
 
                 <button type="submit" class="btn btn-dark btn-block">התחבר</button>
                 
-                <p class="auth-toggle-text text-center" style="margin-top: 15px;">
+                <p class="auth-toggle-text">
                     עדיין אין לך חשבון? <button type="button" id="goto-register-btn" class="btn-link">הרשמה מהירה</button>
                 </p>
             </form>
@@ -68,27 +71,27 @@
 
                 <div class="form-group">
                     <label for="reg-name">שם מלא:</label>
-                    <input type="text" id="reg-name" placeholder="ישראל ישראלי">
+                    <input type="text" id="reg-name" name="full_name" placeholder="ישראל ישראלי">
                 </div>
 
                 <div class="form-group">
                     <label for="reg-email">כתובת אימייל:</label>
-                    <input type="email" id="reg-email" placeholder="name@example.com">
+                    <input type="email" id="reg-email" name="email" placeholder="name@example.com">
                 </div>
 
                 <div class="form-group">
                     <label for="reg-password">סיסמה:</label>
-                    <input type="password" id="reg-password" placeholder="לפחות 6 תווים">
+                    <input type="password" id="reg-password" name="password" placeholder="לפחות 6 תווים">
                 </div>
 
                 <div class="form-group">
                     <label for="reg-confirm-password">אימות סיסמה:</label>
-                    <input type="password" id="reg-confirm-password" placeholder="הזן שוב את הסיסמה">
+                    <input type="password" id="reg-confirm-password" name="confirm_password" placeholder="הזן שוב את הסיסמה">
                 </div>
 
                 <button type="submit" class="btn btn-dark btn-block">צור חשבון</button>
 
-                <p class="auth-toggle-text text-center" style="margin-top: 15px;">
+                <p class="auth-toggle-text">
                     כבר נרשמת? <button type="button" id="goto-login-btn" class="btn-link">התחבר כאן</button>
                 </p>
             </form>
@@ -96,10 +99,10 @@
         </div>
     </main>
 
-    <!-- Footer -->
+<!-- Footer -->
     <footer class="main-footer">
-        <div class="container text-center">
-            <p>&copy; 2026 חתונה בקליק - פרויקט אקדמי</p>
+        <div class="container">
+            <p>&copy; 2026 חתונה בקליק | <a href="mailto:weddingAtClick@gmail.com?subject=פנייה%20מהאתר%20חתונה%20בקליק">צרו קשר</a></p>
         </div>
     </footer>
 

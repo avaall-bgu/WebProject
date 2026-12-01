@@ -18,7 +18,10 @@
     <!-- Header & Navigation -->
     <header class="main-header">
         <div class="header-container">
-            <a href="index.html" class="logo">חתונה בקליק 💍</a>
+            <a href="index.html" class="logo">
+                <img src="images/חופה.png" alt="לוגו חתונה בקליק" class="logo-img">
+                <span>חתונה בקליק</span>
+            </a>
             
             <button class="mobile-menu-btn" aria-label="פתח תפריט">☰</button>
 
@@ -38,75 +41,79 @@
     </header>
 
     <!-- Main Content -->
-    <main class="container page-content">
+    <main class="container">
+
+        <!-- כרטיס תאריך האירוע המרכזי -->
+        <section class="card card-bordered event-date-section">
+            <div class="flex-between">
+                <div>
+                    <h2>תאריך האירוע</h2>
+                    <p id="my-event-date-display">טרם נבחר תאריך לאירוע</p>
+                </div>
+                <button type="button" id="open-date-modal" class="btn btn-outline">עריכת תאריך</button>
+            </div>
+        </section>
         
         <!-- סיכום תקציב -->
-        <section class="card card-bordered budget-section" style="margin-bottom: 30px;">
-            <div class="flex-between align-center" style="margin-bottom: 15px;">
+        <section class="card card-bordered budget-section">
+            <div class="flex-between budget-header">
                 <h2>סיכום תקציב</h2>
-                <button id="open-budget-modal" class="btn btn-dark">עריכת תקציב</button>
+                <button type="button" id="open-budget-modal" class="btn btn-dark">עריכת תקציב</button>
             </div>
 
-            <div class="budget-summary" style="line-height: 1.8; font-size: 1.1rem;">
+            <div class="budget-summary">
                 <p><strong>תקציב כולל:</strong> <span id="total-budget-val">₪250,000</span></p>
-                <p><strong>נוצל:</strong> <span id="used-budget-val">₪162,000</span></p>
-                <p><strong>נשאר:</strong> <span id="remaining-budget-val">₪88,000</span></p>
+                <p><strong>נוצל:</strong> <span id="used-budget-val">₪0</span></p>
+                <p><strong>נשאר:</strong> <span id="remaining-budget-val">₪250,000</span></p>
+                <p id="budget-warning-msg" class="budget-warning hidden">שימו לב: חרגתם מהתקציב שהוגדר לאירוע!</p>
             </div>
 
             <!-- סרגל התקדמות -->
-            <div class="progress-container" style="margin-top: 15px; background-color: #e0e0e0; height: 12px; border-radius: 6px; overflow: hidden;">
-                <div id="budget-progress-bar" class="progress-bar" style="width: 64.8%; background-color: var(--primary-color, #c88d8d); height: 100%; transition: width 0.3s ease;"></div>
+            <div class="progress-container">
+                <div id="budget-progress-bar" class="progress-bar"></div>
             </div>
         </section>
 
         <!-- האולם והספקים שבחרתי -->
         <section class="card card-bordered suppliers-section">
-            <h2 style="margin-bottom: 20px;">האולם והספקים שבחרתי</h2>
+            <h2>האולם והספקים שבחרתי</h2>
 
-            <table class="suppliers-table" style="width: 100%; border-collapse: collapse; text-align: right;">
-                <thead>
-                    <tr style="border-bottom: 2px solid #ddd; padding-bottom: 10px;">
-                        <th style="padding: 10px;">קטגוריה</th>
-                        <th style="padding: 10px;">שם</th>
-                        <th style="padding: 10px;">מחיר</th>
-                        <th style="padding: 10px;">פעולות</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr style="border-bottom: 1px solid #eee;">
-                        <td style="padding: 12px 10px;">אולם</td>
-                        <td style="padding: 12px 10px;">שם האולם</td>
-                        <td style="padding: 12px 10px;">₪144,000</td>
-                        <td style="padding: 12px 10px;"><button class="btn btn-outline btn-sm">הסרה</button></td>
-                    </tr>
-                    <tr style="border-bottom: 1px solid #eee;">
-                        <td style="padding: 12px 10px;">צלם</td>
-                        <td style="padding: 12px 10px;">שם הצלם</td>
-                        <td style="padding: 12px 10px;">₪12,000</td>
-                        <td style="padding: 12px 10px;"><button class="btn btn-outline btn-sm">הסרה</button></td>
-                    </tr>
-                    <tr style="border-bottom: 1px solid #eee;">
-                        <td style="padding: 12px 10px;">DJ</td>
-                        <td style="padding: 12px 10px;">שם ה-DJ</td>
-                        <td style="padding: 12px 10px;">₪6,000</td>
-                        <td style="padding: 12px 10px;"><button class="btn btn-outline btn-sm">הסרה</button></td>
-                    </tr>
-                </tbody>
-            </table>
+            <!-- התראת זמינות בסגנון סל קניות -->
+            <div id="availability-alert-box" class="availability-alert hidden">
+                <strong>שימו לב:</strong> חלק מהבחירות שלך אינן זמינות בתאריך האירוע הנבחר (<span id="alert-event-date"></span>). מומלץ להחליף את הפריטים המסומנים.
+            </div>
+
+            <div class="table-responsive">
+                <table class="suppliers-table" id="my-event-table">
+                    <thead>
+                        <tr>
+                            <th>קטגוריה</th>
+                            <th>שם</th>
+                            <th>פרטים / זמינות</th>
+                            <th>מחיר</th>
+                            <th>פעולות</th>
+                        </tr>
+                    </thead>
+                    <tbody id="my-event-tbody">
+                        <!-- ייטען דינמית מתוך localStorage באמצעות JavaScript -->
+                    </tbody>
+                </table>
+            </div>
         </section>
 
     </main>
 
     <!-- Modal: עריכת תקציב -->
-    <div id="budget-modal" class="modal-overlay hidden">
+    <div id="budget-modal" class="modal hidden">
         <div class="modal-content card">
             <h3>עדכון תקציב כולל לאירוע</h3>
-            <form id="edit-budget-form" style="margin-top: 15px;">
+            <form id="edit-budget-form" class="modal-form">
                 <div class="form-group">
                     <label for="new-total-budget">הכנס תקציב כולל חדש (₪):</label>
-                    <input type="number" id="new-total-budget" placeholder="לדוגמה: 280000" min="1000">
+                    <input type="number" id="new-total-budget" name="total_budget" placeholder="לדוגמה: 280000" min="1000">
+                    <span class="error-message" id="error-new-budget"></span>
                 </div>
-                <div class="flex-between" style="margin-top: 20px;">
+                <div class="flex-between modal-actions">
                     <button type="submit" class="btn btn-dark">עדכן תקציב</button>
                     <button type="button" id="close-budget-modal" class="btn btn-outline">ביטול</button>
                 </div>
@@ -114,10 +121,29 @@
         </div>
     </div>
 
-    <!-- Footer -->
+    <!-- Modal: עריכת תאריך אירוע -->
+    <div id="date-modal" class="modal hidden">
+        <div class="modal-content card">
+            <h3>עדכון תאריך האירוע</h3>
+            <form id="edit-date-form" class="modal-form"
+            >
+                <div class="form-group">
+                    <label for="new-event-date">בחר תאריך חדש לאירוע:</label>
+                    <input type="date" id="new-event-date" name="event_date">
+                    <span class="error-message" id="error-new-date"></span>
+                </div>
+                <div class="flex-between modal-actions">
+                    <button type="submit" class="btn btn-dark">עדכן תאריך</button>
+                    <button type="button" id="close-date-modal" class="btn btn-outline">ביטול</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+  <!-- Footer -->
     <footer class="main-footer">
-        <div class="container text-center">
-            <p>&copy; 2026 חתונה בקליק - פרויקט אקדמי</p>
+        <div class="container">
+            <p>&copy; 2026 חתונה בקליק | <a href="mailto:weddingAtClick@gmail.com?subject=פנייה%20מהאתר%20חתונה%20בקליק">צרו קשר</a></p>
         </div>
     </footer>
 

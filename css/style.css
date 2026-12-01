@@ -46,6 +46,16 @@ main {
     display: none !important;
 }
 
+.text-center {
+    text-align: center;
+}
+
+.flex-between {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
 /* ==========================================
    2. טיפוגרפיה וכותרות (Typography)
    ========================================== */
@@ -71,7 +81,7 @@ a {
 .main-header {
     background-color: #FFFFFF;
     border-bottom: 2px solid var(--border-color);
-    padding: 15px 0;
+    padding: 12px 0;
     position: sticky;
     top: 0;
     z-index: 1000;
@@ -86,16 +96,21 @@ a {
     align-items: center;
 }
 
-.logo-box {
-    border: 1px dashed var(--text-color);
-    padding: 6px 14px;
-    border-radius: 4px;
-}
-
 .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     font-family: var(--font-heading);
     font-weight: 700;
-    font-size: 1.3rem;
+    font-size: 1.35rem;
+    color: var(--text-color);
+}
+
+.logo-img {
+    height: 42px;
+    width: auto;
+    object-fit: contain;
+    display: block;
 }
 
 .main-nav ul {
@@ -166,7 +181,8 @@ a {
     background: transparent;
 }
 
-.btn-outline:hover {
+.btn-outline:hover,
+.btn-outline.active {
     background-color: var(--bg-color);
 }
 
@@ -221,6 +237,10 @@ select:focus {
     border-color: var(--primary-color);
 }
 
+.input-error {
+    border-color: var(--error-red) !important;
+}
+
 .checkbox-group,
 .checkbox-group-inline {
     display: flex;
@@ -255,6 +275,10 @@ select:focus {
     border: 1px solid var(--border-color);
 }
 
+.page-header {
+    margin-bottom: 25px;
+}
+
 /* Banner עמוד הבית */
 .hero-section {
     background: repeating-linear-gradient(
@@ -280,13 +304,6 @@ select:focus {
     font-size: 1.2rem;
 }
 
-.quick-search-form-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 15px;
-    align-items: end;
-}
-
 .steps-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -309,8 +326,8 @@ select:focus {
     margin: 40px auto;
 }
 
-.auth-switch-prompt {
-    margin-top: 20px;
+.auth-toggle-text {
+    margin-top: 15px;
     text-align: center;
 }
 
@@ -321,6 +338,7 @@ select:focus {
     display: grid;
     grid-template-columns: 320px 1fr;
     gap: 25px;
+    align-items: start;
 }
 
 .results-header {
@@ -328,6 +346,11 @@ select:focus {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 20px;
+}
+
+.results-count {
+    font-weight: 600;
+    font-size: 1.1rem;
 }
 
 .cards-grid {
@@ -362,35 +385,70 @@ select:focus {
     padding: 40px 20px;
     border: 1px dashed var(--accent-gold);
     background-color: #FFFDF9;
+    border-radius: 8px;
+    grid-column: 1 / -1;
 }
 
 /* ==========================================
    7. עמוד האירוע שלי (My Event Page)
    ========================================== */
-.event-header-card .event-title-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+.budget-section {
+    margin-bottom: 30px;
 }
 
-.budget-header-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+.budget-header {
     margin-bottom: 15px;
 }
 
-.budget-stats {
-    display: flex;
-    gap: 30px;
+.budget-header h2,
+.suppliers-section h2 {
+    margin-bottom: 0;
+}
+
+.suppliers-section h2 {
+    margin-bottom: 20px;
+}
+
+.budget-summary {
+    line-height: 1.8;
     font-size: 1.1rem;
-    margin-bottom: 15px;
 }
 
-.budget-warning {
-    color: var(--error-red);
-    font-weight: bold;
-    margin-top: 10px;
+.progress-container {
+    margin-top: 15px;
+    background-color: #e0e0e0;
+    height: 12px;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    width: 64.8%;
+    background-color: var(--primary-color);
+    height: 100%;
+    transition: width 0.3s ease;
+}
+
+.suppliers-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: right;
+}
+
+.suppliers-table thead tr {
+    border-bottom: 2px solid #ddd;
+}
+
+.suppliers-table th {
+    padding: 10px;
+}
+
+.suppliers-table tbody tr {
+    border-bottom: 1px solid #eee;
+}
+
+.suppliers-table td {
+    padding: 12px 10px;
 }
 
 /* מודאלים (Modals) */
@@ -412,6 +470,14 @@ select:focus {
     max-width: 450px;
     position: relative;
     animation: fadeIn 0.3s ease;
+}
+
+.modal-form {
+    margin-top: 15px;
+}
+
+.modal-actions {
+    margin-top: 20px;
 }
 
 @keyframes fadeIn {
@@ -459,11 +525,6 @@ select:focus {
         grid-template-columns: 1fr; /* 1 בשורה במובייל */
     }
 
-    .budget-stats {
-        flex-direction: column;
-        gap: 8px;
-    }
-
     .results-header {
         flex-direction: column;
         align-items: flex-start;
@@ -481,4 +542,76 @@ select:focus {
     padding: 20px 0;
     margin-top: 40px;
     font-size: 0.95rem;
+}
+
+/* ==========================================
+   התראות זמינות ופריטים תפוסים בעמוד "האירוע שלי"
+   ========================================== */
+.event-date-section {
+    margin-bottom: 1.5rem;
+}
+
+.availability-alert {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeeba;
+    border-radius: 8px;
+    padding: 0.9rem 1.2rem;
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+}
+
+.row-unavailable {
+    opacity: 0.65;
+    background-color: #fdf2f2;
+}
+
+.status-badge-unavailable {
+    display: inline-block;
+    background-color: #dc3545;
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+    border-radius: 4px;
+    margin-top: 0.3rem;
+}
+
+.status-badge-available {
+    display: inline-block;
+    background-color: #e6f4ea;
+    color: #1e7e34;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.2rem 0.55rem;
+    border-radius: 4px;
+    margin-top: 0.3rem;
+}
+
+/* ==========================================
+   השלמות עיצוב: ברכת משתמש, אזהרת תקציב וטבלה רספונסיבית
+   ========================================== */
+.auth-buttons {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.user-greeting {
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.budget-warning {
+    color: var(--error-red);
+    font-weight: 700;
+    margin-top: 8px;
+}
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+.table-responsive .suppliers-table {
+    min-width: 560px;
 }

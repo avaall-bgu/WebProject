@@ -18,9 +18,11 @@
     <!-- Header & Navigation -->
     <header class="main-header">
         <div class="header-container">
-            <a href="index.html" class="logo">חתונה בקליק 💍</a>
+            <a href="index.html" class="logo">
+                <img src="images/חופה.png" alt="לוגו חתונה בקליק" class="logo-img">
+                <span>חתונה בקליק</span>
+            </a>
             
-            <!-- כפתור תפריט מובייל עם אייקון המבורגר ברור -->
             <button class="mobile-menu-btn" aria-label="פתח תפריט">☰</button>
 
             <nav class="main-nav">
@@ -39,19 +41,18 @@
     </header>
 
     <!-- Main Content -->
-    <main class="container page-content">
+    <main class="container">
         <div class="page-header text-center">
             <h1>חיפוש ספקים לאירוע</h1>
             <p>מצאו את אנשי המקצוע המובילים ליום המיוחד שלכם</p>
         </div>
 
-        <div class="search-layout">
+        <div class="search-venue-grid">
             <!-- Sidebar Filters -->
             <aside class="search-sidebar">
                 <form id="search-suppliers-form" class="card card-bordered">
                     <h3>סינון ספקים</h3>
 
-                    <!-- 1. בחירה מרובה של סוגי ספקים -->
                     <div class="form-group">
                         <label>קטגוריות ספקים:</label>
                         <div class="checkbox-group">
@@ -62,19 +63,16 @@
                         </div>
                     </div>
 
-                    <!-- 2. שדה מוזמנים לקייטרינג (מוסתר כברירת מחדל, נחשף ב-JS) -->
                     <div class="form-group hidden" id="catering-guests-group">
                         <label for="supplier-guests">מספר מוזמנים לקייטרינג (אופציונלי):</label>
                         <input type="number" id="supplier-guests" placeholder="לדוגמה: 300" min="1">
                     </div>
 
-                    <!-- 3. שדה תאריך -->
                     <div class="form-group">
                         <label for="supplier-date">תאריך האירוע:</label>
                         <input type="date" id="supplier-date">
                     </div>
 
-                    <!-- 4. תקציב מקסימלי -->
                     <div class="form-group">
                         <label for="supplier-max-budget">תקציב מקסימלי לספק (₪):</label>
                         <input type="number" id="supplier-max-budget" placeholder="לדוגמה: 15000" min="0">
@@ -90,17 +88,17 @@
                     <span id="suppliers-results-count" class="results-count">טוען ספקים...</span>
                 </div>
 
-                <div id="suppliers-container" class="grid grid-3">
+                <div id="suppliers-container" class="cards-grid">
                     <!-- ה-JavaScript יזריק לכאן את כרטיסי הספקים -->
                 </div>
             </section>
         </div>
     </main>
 
-    <!-- Footer -->
+ <!-- Footer -->
     <footer class="main-footer">
-        <div class="container text-center">
-            <p>&copy; 2026 חתונה בקליק - פרויקט אקדמי</p>
+        <div class="container">
+            <p>&copy; 2026 חתונה בקליק | <a href="mailto:weddingAtClick@gmail.com?subject=פנייה%20מהאתר%20חתונה%20בקליק">צרו קשר</a></p>
         </div>
     </footer>
 
