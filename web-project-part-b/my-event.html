@@ -43,14 +43,18 @@
     <!-- Main Content -->
     <main class="container">
 
-        <!-- כרטיס תאריך האירוע המרכזי -->
+        <!-- כרטיס פרטי האירוע המרכזיים (תאריך ומספר אורחים) -->
         <section class="card card-bordered event-date-section">
-            <div class="flex-between">
+            <div class="flex-between event-details-row">
                 <div>
-                    <h2>תאריך האירוע</h2>
+                    <h2>פרטי האירוע</h2>
                     <p id="my-event-date-display">טרם נבחר תאריך לאירוע</p>
+                    <p id="my-event-guests-display">טרם הוזן מספר אורחים לאירוע</p>
                 </div>
-                <button type="button" id="open-date-modal" class="btn btn-outline">עריכת תאריך</button>
+                <div class="event-actions-group">
+                    <button type="button" id="open-date-modal" class="btn btn-outline">עריכת תאריך</button>
+                    <button type="button" id="open-guests-modal" class="btn btn-outline">עריכת אורחים</button>
+                </div>
             </div>
         </section>
         
@@ -78,9 +82,9 @@
         <section class="card card-bordered suppliers-section">
             <h2>האולם והספקים שבחרתי</h2>
 
-            <!-- התראת זמינות בסגנון סל קניות -->
+            <!-- התראת התאמה בסגנון סל קניות -->
             <div id="availability-alert-box" class="availability-alert hidden">
-                <strong>שימו לב:</strong> חלק מהבחירות שלך אינן זמינות בתאריך האירוע הנבחר (<span id="alert-event-date"></span>). מומלץ להחליף את הפריטים המסומנים.
+                <strong>שימו לב:</strong> <span id="alert-event-details">חלק מהבחירות שלך אינן תואמות לפרטי האירוע המעודכנים. מומלץ להחליף את הפריטים המסומנים.</span>
             </div>
 
             <div class="table-responsive">
@@ -89,7 +93,7 @@
                         <tr>
                             <th>קטגוריה</th>
                             <th>שם</th>
-                            <th>פרטים / זמינות</th>
+                            <th>פרטים / התאמה</th>
                             <th>מחיר</th>
                             <th>פעולות</th>
                         </tr>
@@ -125,8 +129,7 @@
     <div id="date-modal" class="modal hidden">
         <div class="modal-content card">
             <h3>עדכון תאריך האירוע</h3>
-            <form id="edit-date-form" class="modal-form"
-            >
+            <form id="edit-date-form" class="modal-form">
                 <div class="form-group">
                     <label for="new-event-date">בחר תאריך חדש לאירוע:</label>
                     <input type="date" id="new-event-date" name="event_date">
@@ -140,7 +143,25 @@
         </div>
     </div>
 
-  <!-- Footer -->
+    <!-- Modal: עריכת מספר אורחים -->
+    <div id="guests-modal" class="modal hidden">
+        <div class="modal-content card">
+            <h3>עדכון מספר אורחים לאירוע</h3>
+            <form id="edit-guests-form" class="modal-form">
+                <div class="form-group">
+                    <label for="new-event-guests">הכנס מספר אורחים חדש (20 - 1,500):</label>
+                    <input type="number" id="new-event-guests" name="event_guests" placeholder="לדוגמה: 320" min="20" max="1500">
+                    <span class="error-message" id="error-new-guests"></span>
+                </div>
+                <div class="flex-between modal-actions">
+                    <button type="submit" class="btn btn-dark">עדכן מספר אורחים</button>
+                    <button type="button" id="close-guests-modal" class="btn btn-outline">ביטול</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
     <footer class="main-footer">
         <div class="container">
             <p>&copy; 2026 חתונה בקליק | <a href="mailto:weddingAtClick@gmail.com?subject=פנייה%20מהאתר%20חתונה%20בקליק">צרו קשר</a></p>

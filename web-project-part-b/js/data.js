@@ -151,15 +151,17 @@ const SUPPLIERS_DATA = [
 ];
 
 /* ==========================================
-   פונקציות עזר לבדיקת זמינות וניהול נתונים ב-localStorage
+   פונקציות עזר לבדיקת זמינות, קיבולת וניהול נתונים ב-localStorage
    ========================================== */
 
 const STORAGE_KEYS = {
     EVENT_ITEMS: "wedding_click_event_items",
     EVENT_DATE: "wedding_click_event_date",
+    EVENT_GUESTS: "wedding_click_event_guests",
     TOTAL_BUDGET: "wedding_click_total_budget",
     CURRENT_USER: "wedding_click_current_user",
-    REGISTERED_USERS: "wedding_click_registered_users"
+    REGISTERED_USERS: "wedding_click_registered_users",
+    PENDING_SAVE: "wedding_click_pending_save"
 };
 
 function isItemAvailableOnDate(type, id, dateStr) {
@@ -170,6 +172,14 @@ function isItemAvailableOnDate(type, id, dateStr) {
     return !found.bookedDates.includes(dateStr);
 }
 
+/* בודק האם אולם מתאים לכמות האורחים המבוקשת */
+function isItemCompatibleWithGuests(type, id, guestsCount) {
+    if (!guestsCount || type !== "venue") return true;
+    const venue = VENUES_DATA.find(v => v.id === id);
+    if (!venue) return true;
+    return guestsCount >= venue.minGuests && guestsCount <= venue.maxGuests;
+}
+
 function getSavedEventDate() {
     return localStorage.getItem(STORAGE_KEYS.EVENT_DATE) || "";
 }
@@ -178,6 +188,45 @@ function setSavedEventDate(dateStr) {
     if (dateStr) {
         localStorage.setItem(STORAGE_KEYS.EVENT_DATE, dateStr);
     }
+}
+
+function getSavedEventGuests() {
+    const val = localStorage.getItem(STORAGE_KEYS.EVENT_GUESTS);
+    return val ? parseInt(val, 10) : null;
+}
+
+/* מעדכן את מספר האורחים ומחשב מחדש אוטומטית עלויות של אולם וספקים שתלויים בכמות אורחים (כמו קייטרינג) */
+function setSavedEventGuests(guestsCount) {
+    if (!guestsCount || guestsCount <= 0) return;
+    localStorage.setItem(STORAGE_KEYS.EVENT_GUESTS, String(guestsCount));
+
+    const items = getSavedEventItems();
+    if (items.length === 0) return;
+
+    const updatedItems = items.map(item => {
+        if (item.type === "venue") {
+            const venue = VENUES_DATA.find(v => v.id === item.id);
+            if (venue) {
+                return {
+                    ...item,
+                    details: `${guestsCount} אורחים (₪${venue.pricePerPlate} למנה)`,
+                    price: venue.pricePerPlate * guestsCount
+                };
+            }
+        } else if (item.type === "supplier") {
+            const supplier = SUPPLIERS_DATA.find(s => s.id === item.id);
+            if (supplier && supplier.category === "catering" && supplier.pricePerPlate) {
+                return {
+                    ...item,
+                    details: `קייטרינג ל-${guestsCount} מוזמנים (₪${supplier.pricePerPlate} למנה)`,
+                    price: supplier.pricePerPlate * guestsCount
+                };
+            }
+        }
+        return item;
+    });
+
+    localStorage.setItem(STORAGE_KEYS.EVENT_ITEMS, JSON.stringify(updatedItems));
 }
 
 function getSavedEventItems() {
