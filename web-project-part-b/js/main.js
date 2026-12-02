@@ -876,12 +876,12 @@ function renderMyEventPage() {
         if (remainingEl) remainingEl.textContent = `₪${remainingBudget.toLocaleString()}`;
         if (progressBar) progressBar.style.width = `${percentage}%`;
 
-        if (warningMsg) {
-            if (remainingBudget < 0) {
-                warningMsg.classList.remove("hidden");
-            } else {
-                warningMsg.classList.add("hidden");
-            }
+     if (remainingBudget < 0) {
+            if (warningMsg) warningMsg.classList.remove("hidden");
+            if (progressBar) progressBar.style.backgroundColor = "var(--danger-color)";
+        } else {
+            if (warningMsg) warningMsg.classList.add("hidden");
+            if (progressBar) progressBar.style.backgroundColor = "var(--primary-color)";
         }
     }
 
