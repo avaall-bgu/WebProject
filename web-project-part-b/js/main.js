@@ -73,6 +73,11 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    /* מספר אורחים תקין: מספר שלם בין 20 ל-1500 */
+    function isValidGuestCount(count) {
+        return Number.isInteger(count) && count >= 20 && count <= 1500;
+    }
+
     function isValidEmail(email) {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         return emailRegex.test(email);
@@ -515,9 +520,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            const guestsNum = parseInt(guestsVal, 10);
-            if (!guestsNum || guestsNum < 20 || guestsNum > 1500) {
-                showFieldError("event-guests", "error-guests", "נא להזין מספר אורחים בין 20 ל-1500");
+            const guestsNum = Number(guestsVal);
+            if (!isValidGuestCount(guestsNum)) {
+                showFieldError("event-guests", "error-guests", "נא להזין מספר אורחים שלם בין 20 ל-1500");
                 return;
             }
 
@@ -569,8 +574,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            const guestsInputVal = parseInt(document.getElementById("event-guests")?.value, 10) || getSavedEventGuests();
-            if (!guestsInputVal || guestsInputVal < 20 || guestsInputVal > 1500) {
+            const guestsInputVal = Number(document.getElementById("event-guests")?.value) || getSavedEventGuests();
+            if (!isValidGuestCount(guestsInputVal)) {
                 clearFormErrors(venueSearchForm);
                 showFieldError("event-guests", "error-guests", "נא להזין מספר אורחים (20–1500) לפני שמירת אולם");
                 return;
@@ -688,8 +693,8 @@ document.addEventListener("DOMContentLoaded", () => {
         // עדכון דינמי של מחיר הקייטרינג בכרטיסים בזמן הקלדת מספר אורחים
         if (supplierGuestsInput) {
             supplierGuestsInput.addEventListener("input", () => {
-                const val = parseInt(supplierGuestsInput.value, 10);
-                if (val && val >= 20 && val <= 1500) {
+                const val = Number(supplierGuestsInput.value);
+                if (isValidGuestCount(val)) {
                     lastSupplierParams.guests = val;
                     renderSuppliers(lastFilteredSuppliers);
                 }
@@ -722,9 +727,9 @@ suppliersSearchForm.addEventListener("submit", (e) => {
             }
 
             const guestsInputVal = supplierGuestsInput ? supplierGuestsInput.value : "";
-            const guestsNum = parseInt(guestsInputVal, 10);
-            if (!guestsNum || guestsNum < 20 || guestsNum > 1500) {
-                showDynamicError(supplierGuestsInput, "נא להזין מספר אורחים בין 20 ל-1500");
+            const guestsNum = Number(guestsInputVal);
+            if (!isValidGuestCount(guestsNum)) {
+                showDynamicError(supplierGuestsInput, "נא להזין מספר אורחים שלם בין 20 ל-1500");
                 return;
             }
 
@@ -777,8 +782,8 @@ suppliersSearchForm.addEventListener("submit", (e) => {
                 return;
             }
 
-            const guestsNum = parseInt(supplierGuestsInput?.value, 10) || getSavedEventGuests();
-            if (!guestsNum || guestsNum < 20 || guestsNum > 1500) {
+            const guestsNum = Number(supplierGuestsInput?.value) || getSavedEventGuests();
+            if (!isValidGuestCount(guestsNum)) {
                 clearFormErrors(suppliersSearchForm);
                 showDynamicError(supplierGuestsInput, "נא להזין מספר אורחים (20–1500) לפני שמירת ספק");
                 return;
@@ -1082,9 +1087,9 @@ function renderMyEventPage() {
             clearFormErrors(editGuestsForm);
 
             const input = document.getElementById("new-event-guests");
-            const newGuests = parseInt(input.value, 10);
+            const newGuests = Number(input.value);
 
-            if (!newGuests || newGuests < 20 || newGuests > 1500) {
+            if (!isValidGuestCount(newGuests)) {
                 showFieldError("new-event-guests", "error-new-guests", "נא להזין מספר אורחים תקין (בין 20 ל-1,500)");
                 return;
             }
