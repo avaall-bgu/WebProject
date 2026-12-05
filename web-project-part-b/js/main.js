@@ -78,6 +78,36 @@ document.addEventListener("DOMContentLoaded", () => {
         return emailRegex.test(email);
     }
 
+    /* שומר ומשחזר את ערכי הטופס, כדי שהחיפוש לא יאבד במעבר דרך ההתחברות */
+    function readFormState(form) {
+        if (!form) return [];
+        return Array.from(form.querySelectorAll("input")).map(input => ({
+            id: input.id,
+            name: input.name,
+            value: input.value,
+            checked: input.checked
+        }));
+    }
+
+    function restoreFormState(form, state) {
+        if (!form || !state) return;
+        const inputs = form.querySelectorAll("input");
+        state.forEach((saved, i) => {
+            if (!inputs[i]) return;
+            if (inputs[i].type === "checkbox") {
+                inputs[i].checked = saved.checked;
+            } else {
+                inputs[i].value = saved.value;
+            }
+        });
+    }
+
+    function getSearchForm() {
+        return document.getElementById("venue-search-form") || document.getElementById("search-suppliers-form");
+    }
+
+    let hasSearched = false; // האם בוצע חיפוש תקין בעמוד הנוכחי
+
     /* בודק אם המשתמש מחובר לפני שמירת פריט; אם לא - שומר את הבחירה ומפנה להתחברות */
     function requireAuthForSave(pendingPayload) {
         const currentUser = safeJsonParse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER), null);
@@ -86,6 +116,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         localStorage.setItem(STORAGE_KEYS.PENDING_SAVE, JSON.stringify({
             ...pendingPayload,
+            formState: readFormState(getSearchForm()),
+            hasSearched: hasSearched,
             returnUrl: window.location.pathname.split("/").pop() || "index.html"
         }));
         alert("כדי לשמור את האירוע צריך להתחבר או להירשם.");
@@ -483,6 +515,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!updateEventGuestsWithConflictCheck(guestsNum)) return;
 
             lastSearchParams = { guests: guestsNum, date: dateVal };
+            hasSearched = true;
 
             lastFilteredVenues = VENUES_DATA.filter(venue => {
                 const matchDate = isItemAvailableOnDate("venue", venue.id, dateVal);
@@ -691,6 +724,7 @@ suppliersSearchForm.addEventListener("submit", (e) => {
             if (!updateEventGuestsWithConflictCheck(guestsNum)) return;
 
             lastSupplierParams = { guests: guestsNum, date: dateVal };
+            hasSearched = true;
 
             lastFilteredSuppliers = SUPPLIERS_DATA.filter(supplier => {
                 const matchDate = isItemAvailableOnDate("supplier", supplier.id, dateVal);
@@ -1051,8 +1085,14 @@ function renderMyEventPage() {
         const currentPage = window.location.pathname.split("/").pop();
         if (currentPage === pendingData.returnUrl) {
             localStorage.removeItem(STORAGE_KEYS.PENDING_SAVE);
+            const searchForm = getSearchForm();
+            restoreFormState(searchForm, pendingData.formState);
             const dateOk = updateEventDateWithConflictCheck(pendingData.eventDate);
             const guestsOk = dateOk && updateEventGuestsWithConflictCheck(pendingData.eventGuests);
+            // מריץ שוב את החיפוש שהמשתמש ביצע לפני ההתחברות
+            if (searchForm && pendingData.hasSearched) {
+                searchForm.requestSubmit();
+            }
             if (dateOk && guestsOk) {
                 const res = saveEventItem(pendingData.item);
                 if (res.saved) {
