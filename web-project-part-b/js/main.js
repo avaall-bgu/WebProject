@@ -115,6 +115,14 @@ document.addEventListener("DOMContentLoaded", () => {
         sessionStorage.removeItem(STORAGE_KEYS.PENDING_SAVE);
     }
 
+    // "האירוע שלי" זמין למשתמש מחובר בלבד (בחלק ג' ההרשאה תיבדק גם בשרת)
+    if (!isLoggedIn && currentPageName === "my-event.html") {
+        sessionStorage.setItem(STORAGE_KEYS.PENDING_SAVE, JSON.stringify({ returnUrl: currentPageName }));
+        alert("כדי לצפות באירוע שלך צריך להתחבר או להירשם.");
+        window.location.replace("auth.html");
+        return;
+    }
+
     let hasSearched = false; // האם בוצע חיפוש תקין בעמוד הנוכחי
 
     /* בודק אם המשתמש מחובר לפני שמירת פריט; אם לא - שומר את הבחירה ומפנה להתחברות */
@@ -237,9 +245,13 @@ document.addEventListener("DOMContentLoaded", () => {
             localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify({ name: nameVal, email: emailVal }));
 
             const pending = safeJsonParse(sessionStorage.getItem(STORAGE_KEYS.PENDING_SAVE), null);
-            alert(pending && pending.returnUrl
-                ? "ההרשמה הושלמה בהצלחה! מחזיר אותך לשמירת הבחירה..."
-                : "ההרשמה הושלמה בהצלחה! מעביר אותך לדף הבית...");
+            let successMsg = "ההרשמה הושלמה בהצלחה! מעביר אותך לדף הבית...";
+            if (pending) {
+                successMsg = pending.item
+                    ? "ההרשמה הושלמה בהצלחה! מחזיר אותך לשמירת הבחירה..."
+                    : "ההרשמה הושלמה בהצלחה! מחזיר אותך לעמוד שממנו הגעת...";
+            }
+            alert(successMsg);
             window.location.href = (pending && pending.returnUrl) ? pending.returnUrl : "index.html";
         });
     }
@@ -1092,7 +1104,9 @@ function renderMyEventPage() {
 
     if (pendingData && loggedInUser) {
         const currentPage = window.location.pathname.split("/").pop();
-        if (currentPage === pendingData.returnUrl) {
+        if (currentPage === pendingData.returnUrl && !pendingData.item) {
+            sessionStorage.removeItem(STORAGE_KEYS.PENDING_SAVE);
+        } else if (currentPage === pendingData.returnUrl) {
             sessionStorage.removeItem(STORAGE_KEYS.PENDING_SAVE);
             const searchForm = getSearchForm();
             restoreFormState(searchForm, pendingData.formState);
