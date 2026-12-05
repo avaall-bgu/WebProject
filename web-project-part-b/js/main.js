@@ -1124,6 +1124,14 @@ function renderMyEventPage() {
             if (dateOk && guestsOk) {
                 const res = saveEventItem(pendingData.item);
                 if (res.saved) {
+                    // אם לא בוצע חיפוש לפני ההתחברות, הרשימה מסוננת לפי פרטי האירוע שנשמרו
+                    if (!pendingData.hasSearched) {
+                        lastFilteredVenues = lastFilteredVenues.filter(v =>
+                            isItemAvailableOnDate("venue", v.id, pendingData.eventDate) &&
+                            isItemCompatibleWithGuests("venue", v.id, pendingData.eventGuests));
+                        lastFilteredSuppliers = lastFilteredSuppliers.filter(s =>
+                            isItemAvailableOnDate("supplier", s.id, pendingData.eventDate));
+                    }
                     if (renderVenuesFn) renderVenuesFn(lastFilteredVenues);
                     if (renderSuppliersFn) renderSuppliersFn(lastFilteredSuppliers);
                     const actionMsg = res.replaced ? "הוחלף ונשמר" : "נשמר";
