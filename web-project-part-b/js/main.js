@@ -405,6 +405,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
         renderVenuesFn = renderVenues;
 
+        /* מנקה תוצאות מחיפוש קודם, כדי שלא יוצגו ליד קלט חדש שלא עבר ולידציה */
+        function clearVenueResults() {
+            lastFilteredVenues = [];
+            venuesContainer.innerHTML = "";
+            if (venueResultsCount) venueResultsCount.textContent = 0;
+            if (venueEmptyState) venueEmptyState.classList.add("hidden");
+        }
+
         // טעינה ראשונית לפי תאריך ואורחים שמורים (אם קיימים)
         lastFilteredVenues = VENUES_DATA.filter(v => {
             const okDate = savedEventDate ? isItemAvailableOnDate("venue", v.id, savedEventDate) : true;
@@ -415,6 +423,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (sortSelect) {
             sortSelect.addEventListener("change", () => {
+                // אין מה למיין (ולא נציג "לא נמצאו אולמות" אחרי קלט שגוי)
+                if (lastFilteredVenues.length === 0) return;
                 renderVenues(lastFilteredVenues);
             });
         }
@@ -422,6 +432,7 @@ document.addEventListener("DOMContentLoaded", () => {
         venueSearchForm.addEventListener("submit", (e) => {
             e.preventDefault();
             clearFormErrors(venueSearchForm);
+            clearVenueResults();
 
             const dateVal = document.getElementById("event-date").value;
             const guestsVal = document.getElementById("event-guests").value;
