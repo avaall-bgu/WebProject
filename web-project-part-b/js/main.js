@@ -112,9 +112,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const currentUser = safeJsonParse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER), null);
         if (currentUser && currentUser.name) {
             navAuthArea.innerHTML = `
-                <span class="user-greeting">שלום, ${currentUser.name}</span>
+                <span class="user-greeting"></span>
                 <button type="button" id="logout-btn" class="btn btn-outline btn-sm">התנתקות</button>
             `;
+            // textContent כדי שהשם שהמשתמש הקליד יוצג כטקסט ולא ירוץ כ-HTML
+            navAuthArea.querySelector(".user-greeting").textContent = `שלום, ${currentUser.name}`;
             const logoutBtn = document.getElementById("logout-btn");
             if (logoutBtn) {
                 logoutBtn.addEventListener("click", () => {
