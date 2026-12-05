@@ -222,7 +222,12 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             const foundUser = registeredUsers.find(u => u.email === emailVal);
-            const userName = foundUser ? foundUser.name : emailVal.split("@")[0];
+            // סימולציה של תשובת השרת מול נתוני הדמה; בחלק ג' הבדיקה תעבור לשרת
+            if (!foundUser || foundUser.password !== passwordVal) {
+                showDynamicError(passwordInput, "כתובת האימייל או הסיסמה שגויים");
+                return;
+            }
+            const userName = foundUser.name;
 
             localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify({ name: userName, email: emailVal }));
             const pending = safeJsonParse(localStorage.getItem(STORAGE_KEYS.PENDING_SAVE), null);
