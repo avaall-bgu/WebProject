@@ -106,6 +106,15 @@ document.addEventListener("DOMContentLoaded", () => {
         return document.getElementById("venue-search-form") || document.getElementById("search-suppliers-form");
     }
 
+    const currentPageName = window.location.pathname.split("/").pop() || "index.html";
+    const sessionUser = safeJsonParse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER), null);
+    const isLoggedIn = Boolean(sessionUser && sessionUser.email);
+
+    // מי שעזב את עמוד ההתחברות בלי להתחבר ויתר על השמירה הממתינה
+    if (!isLoggedIn && currentPageName !== "auth.html") {
+        sessionStorage.removeItem(STORAGE_KEYS.PENDING_SAVE);
+    }
+
     let hasSearched = false; // האם בוצע חיפוש תקין בעמוד הנוכחי
 
     /* בודק אם המשתמש מחובר לפני שמירת פריט; אם לא - שומר את הבחירה ומפנה להתחברות */
@@ -114,7 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (currentUser && currentUser.email) {
             return true;
         }
-        localStorage.setItem(STORAGE_KEYS.PENDING_SAVE, JSON.stringify({
+        sessionStorage.setItem(STORAGE_KEYS.PENDING_SAVE, JSON.stringify({
             ...pendingPayload,
             formState: readFormState(getSearchForm()),
             hasSearched: hasSearched,
@@ -227,7 +236,7 @@ document.addEventListener("DOMContentLoaded", () => {
             localStorage.setItem(STORAGE_KEYS.REGISTERED_USERS, JSON.stringify(registeredUsers));
             localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify({ name: nameVal, email: emailVal }));
 
-            const pending = safeJsonParse(localStorage.getItem(STORAGE_KEYS.PENDING_SAVE), null);
+            const pending = safeJsonParse(sessionStorage.getItem(STORAGE_KEYS.PENDING_SAVE), null);
             alert(pending && pending.returnUrl
                 ? "ההרשמה הושלמה בהצלחה! מחזיר אותך לשמירת הבחירה..."
                 : "ההרשמה הושלמה בהצלחה! מעביר אותך לדף הבית...");
@@ -264,7 +273,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const userName = foundUser.name;
 
             localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify({ name: userName, email: emailVal }));
-            const pending = safeJsonParse(localStorage.getItem(STORAGE_KEYS.PENDING_SAVE), null);
+            const pending = safeJsonParse(sessionStorage.getItem(STORAGE_KEYS.PENDING_SAVE), null);
             alert(`ברוך הבא, ${userName}!`);
             window.location.href = (pending && pending.returnUrl) ? pending.returnUrl : "index.html";
         });
@@ -1078,13 +1087,13 @@ function renderMyEventPage() {
     /* ==========================================
        7. השלמת שמירה אוטומטית לאחר חזרה מהתחברות/הרשמה
        ========================================== */
-    const pendingData = safeJsonParse(localStorage.getItem(STORAGE_KEYS.PENDING_SAVE), null);
+    const pendingData = safeJsonParse(sessionStorage.getItem(STORAGE_KEYS.PENDING_SAVE), null);
     const loggedInUser = safeJsonParse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER), null);
 
     if (pendingData && loggedInUser) {
         const currentPage = window.location.pathname.split("/").pop();
         if (currentPage === pendingData.returnUrl) {
-            localStorage.removeItem(STORAGE_KEYS.PENDING_SAVE);
+            sessionStorage.removeItem(STORAGE_KEYS.PENDING_SAVE);
             const searchForm = getSearchForm();
             restoreFormState(searchForm, pendingData.formState);
             const dateOk = updateEventDateWithConflictCheck(pendingData.eventDate);
