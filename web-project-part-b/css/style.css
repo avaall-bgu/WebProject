@@ -6,8 +6,7 @@
     --card-bg: #FFFFFF;           /* רקע כרטיסים */
     --primary-color: #C9897F;     /* צבע ראשי - ורוד עתיק */
     --primary-hover: #B8766C;     /* צבע ראשי במעבר עכבר */
-    --dark-btn: #2E2A28;          /* כפתור כהה בולט */
-    --dark-btn-hover: #1A1817;
+    --accent-color: #B8935A;      /* זהב עמום - קווים מפרידים ואייקונים */
     --text-main: #2E2A28;         /* טקסט ראשי */
     --text-muted: #6E655F;        /* טקסט משני */
     --border-color: #DCD3C9;      /* קו גבול עדין */
@@ -200,24 +199,20 @@ a {
     background-color: var(--primary-hover);
 }
 
-.btn-dark {
-    background-color: var(--dark-btn);
+/* פריט שכבר נשמר באירוע (ירוק אישור לפי האפיון) */
+.btn-saved {
+    background-color: var(--success-color);
     color: #FFFFFF;
-}
-
-.btn-dark:hover {
-    background-color: var(--dark-btn-hover);
 }
 
 .btn-outline {
     background-color: transparent;
-    border-color: var(--dark-btn);
+    border-color: var(--primary-color);
     color: var(--text-main);
 }
 
 .btn-outline:hover {
-    background-color: var(--dark-btn);
-    color: #FFFFFF;
+    background-color: var(--primary-color);
 }
 
 .btn-sm {
@@ -389,7 +384,7 @@ input.input-error {
     align-items: center;
     margin-bottom: 20px;
     padding-bottom: 12px;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--accent-color);
 }
 
 .sort-controls {

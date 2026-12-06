@@ -448,7 +448,7 @@ document.addEventListener("DOMContentLoaded", () => {
             for (const venue of sortedList) {
                 const totalCost = venue.pricePerPlate * guestsCount;
                 const isAlreadySaved = savedItems.some(item => item.type === "venue" && item.id === venue.id);
-                const btnClass = isAlreadySaved ? "btn btn-primary btn-block save-venue-btn" : "btn btn-dark btn-block save-venue-btn";
+                const btnClass = isAlreadySaved ? "btn btn-saved btn-block save-venue-btn" : "btn btn-primary btn-block save-venue-btn";
                 const btnText = isAlreadySaved ? "שמור באירוע שלי ✓" : "שמירה לאירוע שלי";
 
                 const card = document.createElement("article");
@@ -668,7 +668,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     : "";
 
                 const isAlreadySaved = savedItems.some(item => item.type === "supplier" && item.id === supplier.id);
-                const btnClass = isAlreadySaved ? "btn btn-primary btn-block save-supplier-btn" : "btn btn-dark btn-block save-supplier-btn";
+                const btnClass = isAlreadySaved ? "btn btn-saved btn-block save-supplier-btn" : "btn btn-primary btn-block save-supplier-btn";
                 const btnText = isAlreadySaved ? "שמור באירוע שלי ✓" : "שמירה לאירוע שלי";
 
                 const card = document.createElement("article");
@@ -898,7 +898,7 @@ function renderMyEventPage() {
                 }
 
                 const replaceLink = !isFullyCompatible
-                    ? `<a href="${item.type === "venue" ? "search-venue.html" : "suppliers.html"}" class="btn btn-dark btn-sm">החלפה</a> `
+                    ? `<a href="${item.type === "venue" ? "search-venue.html" : "suppliers.html"}" class="btn btn-primary btn-sm">החלפה</a> `
                     : "";
 
                 const tr = document.createElement("tr");
