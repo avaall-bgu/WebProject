@@ -416,6 +416,27 @@ input.input-error {
     box-shadow: var(--shadow-md);
 }
 
+.card-img {
+    height: 140px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    margin-bottom: var(--gap-md);
+    background-color: #EAE6DF;
+}
+
+.card-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.demo-note {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: var(--gap-md);
+}
+
 .card-img-placeholder {
     background-color: #EAE6DF;
     border-radius: var(--radius-md);

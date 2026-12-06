@@ -25,10 +25,13 @@ function getRelativeDateString(daysFromToday) {
 const DEMO_BOOKED_SOON = getRelativeDateString(14); // תאריך תפוס בעוד שבועיים מהיום
 const DEMO_BOOKED_NEXT_MONTH = getRelativeDateString(30); // תאריך תפוס בעוד חודש מהיום
 
+/* האולמות אמיתיים (שם, מיקום, אתר ותמונה מהאתר שלהם).
+   מחיר למנה, קיבולת ותאריכים תפוסים הם נתוני הדגמה בלבד. */
 const VENUES_DATA = [
     {
         id: 1,
-        name: "אולמי גארדן שרון",
+        name: "גן אירועים EDEN",
+        location: "קיבוץ ניר אליהו, השרון",
         region: "center",
         regionName: "מרכז",
         style: "garden",
@@ -37,11 +40,13 @@ const VENUES_DATA = [
         maxGuests: 600,
         pricePerPlate: 320,
         bookedDates: [DEMO_BOOKED_SOON, "2026-12-25", "2027-01-15"],
-        image: "🏰"
+        website: "https://www.gan-eden.co.il/en/front-page/",
+        image: "https://www.gan-eden.co.il/wp-content/uploads/2022/06/ShacharDrori_5.jpg"
     },
     {
         id: 2,
-        name: "אחוזת הנוף הצפוני",
+        name: "יקב תל שיפון",
+        location: "קיבוץ אורטל, רמת הגולן",
         region: "north",
         regionName: "צפון",
         style: "nature",
@@ -50,37 +55,43 @@ const VENUES_DATA = [
         maxGuests: 450,
         pricePerPlate: 280,
         bookedDates: [DEMO_BOOKED_NEXT_MONTH, "2027-02-10"],
-        image: "🌿"
+        website: "https://www.telshifonwinery.co.il/en/weddings",
+        image: "https://static.wixstatic.com/media/25d4e0_a68c1a1a0aeb4fa98a3abecc30fede61~mv2.jpg"
     },
     {
         id: 3,
-        name: "צל החורש ירושלים",
+        name: "מוזיאון ידידי ציון",
+        location: "ירושלים",
         region: "jerusalem",
         regionName: "ירושלים",
-        style: "nature",
-        styleName: "טבע",
+        style: "hall",
+        styleName: "אולם",
         minGuests: 250,
         maxGuests: 800,
         pricePerPlate: 350,
         bookedDates: ["2026-12-31"],
-        image: "🏛️"
+        website: "https://fozmuseum.com/unique-events/",
+        image: "https://fozmuseum.com/wp-content/uploads/2023/01/3-7-1024x796.jpg"
     },
     {
         id: 4,
-        name: "סאטורה אירועים בדרום",
+        name: "בארותיים",
+        location: "עזוז, הנגב",
         region: "south",
         regionName: "דרום",
-        style: "hall",
-        styleName: "אולם",
+        style: "nature",
+        styleName: "טבע",
         minGuests: 100,
         maxGuests: 400,
         pricePerPlate: 250,
         bookedDates: [DEMO_BOOKED_SOON],
-        image: "🌴"
+        website: "https://beerotayim.co.il/en/weddings-page/",
+        image: "https://beerotayim.co.il/wp-content/uploads/395836480f1834310d741258c6b0c64a.jpg"
     },
     {
         id: 5,
-        name: "היכל הפנינה מרכז",
+        name: "גלריית דובנוב",
+        location: "תל אביב",
         region: "center",
         regionName: "מרכז",
         style: "hall",
@@ -89,20 +100,23 @@ const VENUES_DATA = [
         maxGuests: 900,
         pricePerPlate: 340,
         bookedDates: [DEMO_BOOKED_NEXT_MONTH],
-        image: "✨"
+        website: "https://www.dubnovgallery.co.il/?lang=en",
+        image: "https://www.dubnovgallery.co.il/wp-content/uploads/2026/02/Venue5-1.jpg"
     },
     {
         id: 6,
-        name: "בוסתן הגליל",
-        region: "north",
-        regionName: "צפון",
-        style: "garden",
-        styleName: "גן אירועים",
-        minGuests: 180,
-        maxGuests: 500,
-        pricePerPlate: 295,
+        name: "Gallery Event",
+        location: "כפר ויתקין, השרון",
+        region: "center",
+        regionName: "מרכז",
+        style: "hall",
+        styleName: "אולם",
+        minGuests: 40,
+        maxGuests: 150,
+        pricePerPlate: 400,
         bookedDates: [],
-        image: "🌸"
+        website: "https://gallery-event.co.il/en/home-page/",
+        image: "https://gallery-event.co.il/img/gallery/gal_1784709939_3563.webp"
     }
 ];
 

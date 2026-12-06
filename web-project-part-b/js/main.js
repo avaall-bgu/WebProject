@@ -426,6 +426,15 @@ document.addEventListener("DOMContentLoaded", () => {
             return copy;
         }
 
+        /* אם התמונה מהאתר החיצוני לא נטענת, מוצג במקומה מלבן עם שם האולם */
+        function showPlaceholderIfImageFails(img, name) {
+            img.addEventListener("error", () => {
+                const box = img.parentElement;
+                box.className = "card-img-placeholder";
+                box.textContent = name;
+            });
+        }
+
         function renderVenues(venuesList) {
             venuesContainer.innerHTML = "";
             const guestsCount = lastSearchParams.guests || getSavedEventGuests() || 300;
@@ -454,16 +463,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 const card = document.createElement("article");
                 card.className = "card card-bordered venue-card";
                 card.innerHTML = `
-                    <div class="card-img-placeholder">${venue.image} ${venue.name}</div>
+                    <div class="card-img"><img src="${venue.image}" alt="${venue.name}" loading="lazy"></div>
                     <h3>${venue.name}</h3>
-                    <p><strong>אזור:</strong> ${venue.regionName} | <strong>סגנון:</strong> ${venue.styleName}</p>
+                    <p><strong>אזור:</strong> ${venue.regionName} (${venue.location}) | <strong>סגנון:</strong> ${venue.styleName}</p>
                     <p><strong>קיבולת:</strong> ${venue.minGuests} - ${venue.maxGuests} אורחים</p>
                     <p><strong>מחיר למנה:</strong> ₪${venue.pricePerPlate}</p>
                     <p><strong>עלות משוערת (${guestsCount} אורחים):</strong> ₪${totalCost.toLocaleString()}</p>
+                    <p><a href="${venue.website}" class="btn-link" target="_blank" rel="noopener noreferrer">לאתר האולם</a></p>
                     <button type="button" class="${btnClass}" data-venue-id="${venue.id}">
                         ${btnText}
                     </button>
                 `;
+                showPlaceholderIfImageFails(card.querySelector(".card-img img"), venue.name);
                 venuesContainer.appendChild(card);
             }
         }
