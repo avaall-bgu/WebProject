@@ -172,6 +172,7 @@ const STORAGE_KEYS = {
     EVENT_ITEMS: "wedding_click_event_items",
     EVENT_DATE: "wedding_click_event_date",
     EVENT_GUESTS: "wedding_click_event_guests",
+    EVENT_REGIONS: "wedding_click_event_regions",
     TOTAL_BUDGET: "wedding_click_total_budget",
     CURRENT_USER: "wedding_click_current_user",
     REGISTERED_USERS: "wedding_click_registered_users",
@@ -192,6 +193,34 @@ function isItemCompatibleWithGuests(type, id, guestsCount) {
     const venue = VENUES_DATA.find(v => v.id === id);
     if (!venue) return true;
     return guestsCount >= venue.minGuests && guestsCount <= venue.maxGuests;
+}
+
+const REGION_NAMES = {
+    north: "צפון",
+    center: "מרכז",
+    jerusalem: "ירושלים",
+    south: "דרום"
+};
+
+/* בודק האם אולם או ספק פועלים באחד מאזורי האירוע (ספק יכול לפעול במספר אזורים) */
+function isItemInRegions(type, id, regions) {
+    if (!Array.isArray(regions) || regions.length === 0) return true;
+    const sourceList = type === "venue" ? VENUES_DATA : SUPPLIERS_DATA;
+    const found = sourceList.find(item => item.id === id);
+    if (!found) return true;
+    if (type === "venue") return regions.includes(found.region);
+    if (!Array.isArray(found.regions)) return true;
+    return found.regions.some(r => regions.includes(r));
+}
+
+function getSavedEventRegions() {
+    const parsed = safeJsonParse(localStorage.getItem(STORAGE_KEYS.EVENT_REGIONS), []);
+    return Array.isArray(parsed) ? parsed.filter(r => REGION_NAMES[r]) : [];
+}
+
+function setSavedEventRegions(regions) {
+    if (!Array.isArray(regions) || regions.length === 0) return;
+    localStorage.setItem(STORAGE_KEYS.EVENT_REGIONS, JSON.stringify(regions));
 }
 
 function getSavedEventDate() {

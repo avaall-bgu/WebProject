@@ -369,12 +369,44 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     }
 
-    /* מחזיר הודעת אזהרה אם קיימים בסל פריטים שלא תואמים לתאריך או למספר האורחים */
+    /* בודק התנגשויות עם פריטים קיימים בסל לפני עדכון אזורי האירוע */
+    function updateEventRegionsWithConflictCheck(newRegions) {
+        if (!newRegions || newRegions.length === 0) return true;
+        const current = getSavedEventRegions();
+        const same = current.length === newRegions.length && newRegions.every(r => current.includes(r));
+        if (same) return true;
+
+        const conflictingItems = getSavedEventItems().filter(
+            item => !isItemInRegions(item.type, item.id, newRegions)
+        );
+
+        if (conflictingItems.length > 0) {
+            const namesList = conflictingItems
+                .map(item => `• ${item.categoryName}: ${item.name} (לא באזור שנבחר)`)
+                .join("\n");
+            const regionsText = newRegions.map(r => REGION_NAMES[r]).join(", ");
+
+            const proceed = confirm(
+                `שימו לב! שינוי אזור האירוע ל-${regionsText} יוצר התנגשות.\n` +
+                `הבחירות הבאות שכבר שמורות ב"האירוע שלי" אינן באזור זה:\n\n` +
+                `${namesList}\n\n` +
+                `האם את/ה בטוח/ה שברצונך לשנות את האזור בכל זאת? (הפריטים יסומנו להחלפה בעמוד "האירוע שלי")`
+            );
+            if (!proceed) return false;
+        }
+
+        setSavedEventRegions(newRegions);
+        return true;
+    }
+
+    /* מחזיר הודעת אזהרה אם קיימים בסל פריטים שלא תואמים לתאריך, למספר האורחים או לאזור */
     function getConflictsWarningText(dateStr, guestsCount) {
         const savedItems = getSavedEventItems();
+        const savedRegions = getSavedEventRegions();
         const conflicts = savedItems.filter(item =>
             !isItemAvailableOnDate(item.type, item.id, dateStr) ||
-            !isItemCompatibleWithGuests(item.type, item.id, guestsCount)
+            !isItemCompatibleWithGuests(item.type, item.id, guestsCount) ||
+            !isItemInRegions(item.type, item.id, savedRegions)
         );
         if (conflicts.length === 0) return "";
         const names = conflicts.map(i => `${i.categoryName} (${i.name})`).join(", ");
@@ -397,6 +429,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (el && savedEventGuests && !el.value) {
             el.value = savedEventGuests;
         }
+    }
+
+    // אם כבר נקבע אזור לאירוע, תיבות האזור בדף חיפוש האולם מסומנות בהתאם
+    const savedEventRegions = getSavedEventRegions();
+    if (savedEventRegions.length > 0) {
+        document.querySelectorAll('#region-checkbox-group input[name="region"]').forEach(cb => {
+            cb.checked = savedEventRegions.includes(cb.value);
+        });
     }
 
     /* ==========================================
@@ -550,6 +590,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!updateEventDateWithConflictCheck(dateVal)) return;
             if (!updateEventGuestsWithConflictCheck(guestsNum)) return;
+            if (!updateEventRegionsWithConflictCheck(selectedRegions)) return;
 
             lastSearchParams = { guests: guestsNum, date: dateVal };
             hasSearched = true;
@@ -621,6 +662,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!updateEventDateWithConflictCheck(currentDateInputVal)) return;
             if (!updateEventGuestsWithConflictCheck(guestsInputVal)) return;
+            if (!updateEventRegionsWithConflictCheck(
+                Array.from(document.querySelectorAll('input[name="region"]:checked')).map(cb => cb.value)
+            )) return;
             lastSearchParams = { guests: guestsInputVal, date: currentDateInputVal };
 
             const result = saveEventItem(itemToSave);
@@ -866,6 +910,14 @@ function renderMyEventPage() {
             }
         }
 
+        const currentRegions = getSavedEventRegions();
+        const regionDisplayEl = document.getElementById("my-event-region-display");
+        if (regionDisplayEl) {
+            regionDisplayEl.textContent = currentRegions.length > 0
+                ? `אזור האירוע: ${currentRegions.map(r => REGION_NAMES[r]).join(", ")}`
+                : "טרם נבחר אזור לאירוע (לחצו על 'עריכת אזור' לבחירה)";
+        }
+
         const guestsDisplayEl = document.getElementById("my-event-guests-display");
         if (guestsDisplayEl) {
             guestsDisplayEl.textContent = currentEventGuests
@@ -889,7 +941,8 @@ function renderMyEventPage() {
                 usedBudget += item.price;
                 const isDateOk = isItemAvailableOnDate(item.type, item.id, currentEventDate);
                 const isGuestsOk = isItemCompatibleWithGuests(item.type, item.id, currentEventGuests);
-                const isFullyCompatible = isDateOk && isGuestsOk;
+                const isRegionOk = isItemInRegions(item.type, item.id, currentRegions);
+                const isFullyCompatible = isDateOk && isGuestsOk && isRegionOk;
 
                 if (!isFullyCompatible) {
                     hasIncompatibleItems = true;
@@ -904,7 +957,10 @@ function renderMyEventPage() {
                     const capText = venue ? ` (${venue.minGuests}-${venue.maxGuests})` : "";
                     badgesHtml += `<br><span class="status-badge-unavailable">לא מתאים לכמות האורחים${capText}!</span>`;
                 }
-                if (isFullyCompatible && !isDateExpired && (currentEventDate || currentEventGuests)) {
+                if (!isRegionOk) {
+                    badgesHtml += `<br><span class="status-badge-unavailable">לא באזור האירוע!</span>`;
+                }
+                if (isFullyCompatible && !isDateExpired && (currentEventDate || currentEventGuests || currentRegions.length > 0)) {
                     badgesHtml += `<br><span class="status-badge-available">תואם לפרטי האירוע ✓</span>`;
                 }
 
@@ -943,7 +999,7 @@ function renderMyEventPage() {
                 alertBox.classList.remove("hidden");
             } else if (hasIncompatibleItems) {
                 if (alertDetailsSpan) {
-                    alertDetailsSpan.textContent = "חלק מהבחירות שלך אינן זמינות בתאריך או אינן מתאימות למספר האורחים המעודכן. מומלץ להחליף את הפריטים המסומנים.";
+                    alertDetailsSpan.textContent = "חלק מהבחירות שלך אינן זמינות בתאריך, אינן מתאימות למספר האורחים או אינן באזור האירוע. מומלץ להחליף את הפריטים המסומנים.";
                 }
                 alertBox.classList.remove("hidden");
             } else {
@@ -1109,6 +1165,37 @@ function renderMyEventPage() {
 
             renderMyEventPage();
             guestsModal.classList.add("hidden");
+        });
+    }
+
+    // חיבור מודאל עריכת אזור האירוע (כולל הקפצת אישור אם יש התנגשות)
+    const regionModal = document.getElementById("region-modal");
+    const editRegionForm = document.getElementById("edit-region-form");
+    setupModal("region-modal", "open-region-modal", "close-region-modal", "edit-region-form", () => {
+        const saved = getSavedEventRegions();
+        document.querySelectorAll('#edit-region-form input[name="new-region"]').forEach(cb => {
+            cb.checked = saved.includes(cb.value);
+        });
+    });
+
+    if (editRegionForm && regionModal) {
+        editRegionForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            clearFormErrors(editRegionForm);
+
+            const chosen = Array.from(
+                editRegionForm.querySelectorAll('input[name="new-region"]:checked')
+            ).map(cb => cb.value);
+
+            if (chosen.length === 0) {
+                showFieldError("", "error-new-region", "יש לבחור לפחות אזור אחד");
+                return;
+            }
+
+            if (!updateEventRegionsWithConflictCheck(chosen)) return;
+
+            renderMyEventPage();
+            regionModal.classList.add("hidden");
         });
     }
 

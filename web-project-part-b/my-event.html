@@ -49,10 +49,12 @@
                 <div>
                     <h2>פרטי האירוע</h2>
                     <p id="my-event-date-display">טרם נבחר תאריך לאירוע</p>
+                    <p id="my-event-region-display">טרם נבחר אזור לאירוע</p>
                     <p id="my-event-guests-display">טרם הוזן מספר אורחים לאירוע</p>
                 </div>
                 <div class="event-actions-group">
                     <button type="button" id="open-date-modal" class="btn btn-outline">עריכת תאריך</button>
+                    <button type="button" id="open-region-modal" class="btn btn-outline">עריכת אזור</button>
                     <button type="button" id="open-guests-modal" class="btn btn-outline">עריכת אורחים</button>
                 </div>
             </div>
@@ -138,6 +140,29 @@
                 <div class="flex-between modal-actions">
                     <button type="submit" class="btn btn-primary">עדכן תאריך</button>
                     <button type="button" id="close-date-modal" class="btn btn-outline">ביטול</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: עריכת אזור האירוע -->
+    <div id="region-modal" class="modal hidden">
+        <div class="modal-content card">
+            <h3>עדכון אזור האירוע</h3>
+            <form id="edit-region-form" class="modal-form">
+                <div class="form-group">
+                    <label>באילו אזורים תרצו לחפש?</label>
+                    <div class="checkbox-group">
+                        <label><input type="checkbox" name="new-region" value="north"> צפון</label>
+                        <label><input type="checkbox" name="new-region" value="center"> מרכז</label>
+                        <label><input type="checkbox" name="new-region" value="jerusalem"> ירושלים</label>
+                        <label><input type="checkbox" name="new-region" value="south"> דרום</label>
+                    </div>
+                    <span class="error-message" id="error-new-region"></span>
+                </div>
+                <div class="flex-between modal-actions">
+                    <button type="submit" class="btn btn-primary">עדכן אזור</button>
+                    <button type="button" id="close-region-modal" class="btn btn-outline">ביטול</button>
                 </div>
             </form>
         </div>
