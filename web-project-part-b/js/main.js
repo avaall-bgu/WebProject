@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
 
     /* כיבוי ולידציית דפדפן מובנית לכל הטפסים באתר במקום אחד */
     const allForms = document.querySelectorAll("form");
@@ -73,10 +73,62 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    /* מספר אורחים תקין: מספר שלם בין 20 ל-1500 */
+    function isValidGuestCount(count) {
+        return Number.isInteger(count) && count >= 20 && count <= 1500;
+    }
+
     function isValidEmail(email) {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         return emailRegex.test(email);
     }
+
+    /* שומר ומשחזר את ערכי הטופס, כדי שהחיפוש לא יאבד במעבר דרך ההתחברות */
+    function readFormState(form) {
+        if (!form) return [];
+        return Array.from(form.querySelectorAll("input")).map(input => ({
+            id: input.id,
+            name: input.name,
+            value: input.value,
+            checked: input.checked
+        }));
+    }
+
+    function restoreFormState(form, state) {
+        if (!form || !state) return;
+        const inputs = form.querySelectorAll("input");
+        state.forEach((saved, i) => {
+            if (!inputs[i]) return;
+            if (inputs[i].type === "checkbox") {
+                inputs[i].checked = saved.checked;
+            } else {
+                inputs[i].value = saved.value;
+            }
+        });
+    }
+
+    function getSearchForm() {
+        return document.getElementById("venue-search-form") || document.getElementById("search-suppliers-form");
+    }
+
+    const currentPageName = window.location.pathname.split("/").pop() || "index.html";
+    const sessionUser = safeJsonParse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER), null);
+    const isLoggedIn = Boolean(sessionUser && sessionUser.email);
+
+    // מי שעזב את עמוד ההתחברות בלי להתחבר ויתר על השמירה הממתינה
+    if (!isLoggedIn && currentPageName !== "auth.html") {
+        sessionStorage.removeItem(STORAGE_KEYS.PENDING_SAVE);
+    }
+
+    // "האירוע שלי" זמין למשתמש מחובר בלבד (בחלק ג' ההרשאה תיבדק גם בשרת)
+    if (!isLoggedIn && currentPageName === "my-event.html") {
+        sessionStorage.setItem(STORAGE_KEYS.PENDING_SAVE, JSON.stringify({ returnUrl: currentPageName }));
+        alert("כדי לצפות באירוע שלך צריך להתחבר או להירשם.");
+        window.location.replace("auth.html");
+        return;
+    }
+
+    let hasSearched = false; // האם בוצע חיפוש תקין בעמוד הנוכחי
 
     /* בודק אם המשתמש מחובר לפני שמירת פריט; אם לא - שומר את הבחירה ומפנה להתחברות */
     function requireAuthForSave(pendingPayload) {
@@ -84,8 +136,10 @@ document.addEventListener("DOMContentLoaded", () => {
         if (currentUser && currentUser.email) {
             return true;
         }
-        localStorage.setItem(STORAGE_KEYS.PENDING_SAVE, JSON.stringify({
+        sessionStorage.setItem(STORAGE_KEYS.PENDING_SAVE, JSON.stringify({
             ...pendingPayload,
+            formState: readFormState(getSearchForm()),
+            hasSearched: hasSearched,
             returnUrl: window.location.pathname.split("/").pop() || "index.html"
         }));
         alert("כדי לשמור את האירוע צריך להתחבר או להירשם.");
@@ -112,9 +166,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const currentUser = safeJsonParse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER), null);
         if (currentUser && currentUser.name) {
             navAuthArea.innerHTML = `
-                <span class="user-greeting">שלום, ${currentUser.name}</span>
+                <span class="user-greeting"></span>
                 <button type="button" id="logout-btn" class="btn btn-outline btn-sm">התנתקות</button>
             `;
+            // textContent כדי שהשם שהמשתמש הקליד יוצג כטקסט ולא ירוץ כ-HTML
+            navAuthArea.querySelector(".user-greeting").textContent = `שלום, ${currentUser.name}`;
             const logoutBtn = document.getElementById("logout-btn");
             if (logoutBtn) {
                 logoutBtn.addEventListener("click", () => {
@@ -193,10 +249,14 @@ document.addEventListener("DOMContentLoaded", () => {
             localStorage.setItem(STORAGE_KEYS.REGISTERED_USERS, JSON.stringify(registeredUsers));
             localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify({ name: nameVal, email: emailVal }));
 
-            const pending = safeJsonParse(localStorage.getItem(STORAGE_KEYS.PENDING_SAVE), null);
-            alert(pending && pending.returnUrl
-                ? "ההרשמה הושלמה בהצלחה! מחזיר אותך לשמירת הבחירה..."
-                : "ההרשמה הושלמה בהצלחה! מעביר אותך לדף הבית...");
+            const pending = safeJsonParse(sessionStorage.getItem(STORAGE_KEYS.PENDING_SAVE), null);
+            let successMsg = "ההרשמה הושלמה בהצלחה! מעביר אותך לדף הבית...";
+            if (pending) {
+                successMsg = pending.item
+                    ? "ההרשמה הושלמה בהצלחה! מחזיר אותך לשמירת הבחירה..."
+                    : "ההרשמה הושלמה בהצלחה! מחזיר אותך לעמוד שממנו הגעת...";
+            }
+            alert(successMsg);
             window.location.href = (pending && pending.returnUrl) ? pending.returnUrl : "index.html";
         });
     }
@@ -222,10 +282,15 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             const foundUser = registeredUsers.find(u => u.email === emailVal);
-            const userName = foundUser ? foundUser.name : emailVal.split("@")[0];
+            // סימולציה של תשובת השרת מול נתוני הדמה; בחלק ג' הבדיקה תעבור לשרת
+            if (!foundUser || foundUser.password !== passwordVal) {
+                showDynamicError(passwordInput, "כתובת האימייל או הסיסמה שגויים");
+                return;
+            }
+            const userName = foundUser.name;
 
             localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify({ name: userName, email: emailVal }));
-            const pending = safeJsonParse(localStorage.getItem(STORAGE_KEYS.PENDING_SAVE), null);
+            const pending = safeJsonParse(sessionStorage.getItem(STORAGE_KEYS.PENDING_SAVE), null);
             alert(`ברוך הבא, ${userName}!`);
             window.location.href = (pending && pending.returnUrl) ? pending.returnUrl : "index.html";
         });
@@ -304,12 +369,44 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     }
 
-    /* מחזיר הודעת אזהרה אם קיימים בסל פריטים שלא תואמים לתאריך או למספר האורחים */
+    /* בודק התנגשויות עם פריטים קיימים בסל לפני עדכון אזורי האירוע */
+    function updateEventRegionsWithConflictCheck(newRegions) {
+        if (!newRegions || newRegions.length === 0) return true;
+        const current = getSavedEventRegions();
+        const same = current.length === newRegions.length && newRegions.every(r => current.includes(r));
+        if (same) return true;
+
+        const conflictingItems = getSavedEventItems().filter(
+            item => !isItemInRegions(item.type, item.id, newRegions)
+        );
+
+        if (conflictingItems.length > 0) {
+            const namesList = conflictingItems
+                .map(item => `• ${item.categoryName}: ${item.name} (לא באזור שנבחר)`)
+                .join("\n");
+            const regionsText = newRegions.map(r => REGION_NAMES[r]).join(", ");
+
+            const proceed = confirm(
+                `שימו לב! שינוי אזור האירוע ל-${regionsText} יוצר התנגשות.\n` +
+                `הבחירות הבאות שכבר שמורות ב"האירוע שלי" אינן באזור זה:\n\n` +
+                `${namesList}\n\n` +
+                `האם את/ה בטוח/ה שברצונך לשנות את האזור בכל זאת? (הפריטים יסומנו להחלפה בעמוד "האירוע שלי")`
+            );
+            if (!proceed) return false;
+        }
+
+        setSavedEventRegions(newRegions);
+        return true;
+    }
+
+    /* מחזיר הודעת אזהרה אם קיימים בסל פריטים שלא תואמים לתאריך, למספר האורחים או לאזור */
     function getConflictsWarningText(dateStr, guestsCount) {
         const savedItems = getSavedEventItems();
+        const savedRegions = getSavedEventRegions();
         const conflicts = savedItems.filter(item =>
             !isItemAvailableOnDate(item.type, item.id, dateStr) ||
-            !isItemCompatibleWithGuests(item.type, item.id, guestsCount)
+            !isItemCompatibleWithGuests(item.type, item.id, guestsCount) ||
+            !isItemInRegions(item.type, item.id, savedRegions)
         );
         if (conflicts.length === 0) return "";
         const names = conflicts.map(i => `${i.categoryName} (${i.name})`).join(", ");
@@ -332,6 +429,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (el && savedEventGuests && !el.value) {
             el.value = savedEventGuests;
         }
+    }
+
+    // אם כבר נקבע אזור לאירוע, תיבות האזור בדף חיפוש האולם מסומנות בהתאם
+    const savedEventRegions = getSavedEventRegions();
+    if (savedEventRegions.length > 0) {
+        document.querySelectorAll('#region-checkbox-group input[name="region"]').forEach(cb => {
+            cb.checked = savedEventRegions.includes(cb.value);
+        });
     }
 
     /* ==========================================
@@ -361,6 +466,15 @@ document.addEventListener("DOMContentLoaded", () => {
             return copy;
         }
 
+        /* אם התמונה מהאתר החיצוני לא נטענת, מוצג במקומה מלבן עם שם האולם */
+        function showPlaceholderIfImageFails(img, name) {
+            img.addEventListener("error", () => {
+                const box = img.parentElement;
+                box.className = "card-img-placeholder";
+                box.textContent = name;
+            });
+        }
+
         function renderVenues(venuesList) {
             venuesContainer.innerHTML = "";
             const guestsCount = lastSearchParams.guests || getSavedEventGuests() || 300;
@@ -383,22 +497,24 @@ document.addEventListener("DOMContentLoaded", () => {
             for (const venue of sortedList) {
                 const totalCost = venue.pricePerPlate * guestsCount;
                 const isAlreadySaved = savedItems.some(item => item.type === "venue" && item.id === venue.id);
-                const btnClass = isAlreadySaved ? "btn btn-primary btn-block save-venue-btn" : "btn btn-dark btn-block save-venue-btn";
+                const btnClass = isAlreadySaved ? "btn btn-saved btn-block save-venue-btn" : "btn btn-primary btn-block save-venue-btn";
                 const btnText = isAlreadySaved ? "שמור באירוע שלי ✓" : "שמירה לאירוע שלי";
 
                 const card = document.createElement("article");
                 card.className = "card card-bordered venue-card";
                 card.innerHTML = `
-                    <div class="card-img-placeholder">${venue.image} ${venue.name}</div>
+                    <div class="card-img"><img src="${venue.image}" alt="${venue.name}" loading="lazy"></div>
                     <h3>${venue.name}</h3>
-                    <p><strong>אזור:</strong> ${venue.regionName} | <strong>סגנון:</strong> ${venue.styleName}</p>
+                    <p><strong>אזור:</strong> ${venue.regionName} (${venue.location}) | <strong>סגנון:</strong> ${venue.styleName}</p>
                     <p><strong>קיבולת:</strong> ${venue.minGuests} - ${venue.maxGuests} אורחים</p>
                     <p><strong>מחיר למנה:</strong> ₪${venue.pricePerPlate}</p>
                     <p><strong>עלות משוערת (${guestsCount} אורחים):</strong> ₪${totalCost.toLocaleString()}</p>
+                    <p><a href="${venue.website}" class="btn-link" target="_blank" rel="noopener noreferrer">לאתר האולם</a></p>
                     <button type="button" class="${btnClass}" data-venue-id="${venue.id}">
                         ${btnText}
                     </button>
                 `;
+                showPlaceholderIfImageFails(card.querySelector(".card-img img"), venue.name);
                 venuesContainer.appendChild(card);
             }
         }
@@ -455,9 +571,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            const guestsNum = parseInt(guestsVal, 10);
-            if (!guestsNum || guestsNum < 20 || guestsNum > 1500) {
-                showFieldError("event-guests", "error-guests", "נא להזין מספר אורחים בין 20 ל-1500");
+            const guestsNum = Number(guestsVal);
+            if (!isValidGuestCount(guestsNum)) {
+                showFieldError("event-guests", "error-guests", "נא להזין מספר אורחים שלם בין 20 ל-1500");
                 return;
             }
 
@@ -474,8 +590,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!updateEventDateWithConflictCheck(dateVal)) return;
             if (!updateEventGuestsWithConflictCheck(guestsNum)) return;
+            if (!updateEventRegionsWithConflictCheck(selectedRegions)) return;
 
             lastSearchParams = { guests: guestsNum, date: dateVal };
+            hasSearched = true;
 
             lastFilteredVenues = VENUES_DATA.filter(venue => {
                 const matchDate = isItemAvailableOnDate("venue", venue.id, dateVal);
@@ -508,8 +626,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            const guestsInputVal = parseInt(document.getElementById("event-guests")?.value, 10) || getSavedEventGuests();
-            if (!guestsInputVal || guestsInputVal < 20 || guestsInputVal > 1500) {
+            const guestsInputVal = Number(document.getElementById("event-guests")?.value) || getSavedEventGuests();
+            if (!isValidGuestCount(guestsInputVal)) {
                 clearFormErrors(venueSearchForm);
                 showFieldError("event-guests", "error-guests", "נא להזין מספר אורחים (20–1500) לפני שמירת אולם");
                 return;
@@ -544,6 +662,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!updateEventDateWithConflictCheck(currentDateInputVal)) return;
             if (!updateEventGuestsWithConflictCheck(guestsInputVal)) return;
+            if (!updateEventRegionsWithConflictCheck(
+                Array.from(document.querySelectorAll('input[name="region"]:checked')).map(cb => cb.value)
+            )) return;
             lastSearchParams = { guests: guestsInputVal, date: currentDateInputVal };
 
             const result = saveEventItem(itemToSave);
@@ -564,13 +685,88 @@ document.addEventListener("DOMContentLoaded", () => {
     const supplierResultsCount = document.getElementById("suppliers-results-count");
     const supplierGuestsInput = document.getElementById("supplier-guests");
 
-    let lastFilteredSuppliers = savedEventDate
-        ? SUPPLIERS_DATA.filter(s => isItemAvailableOnDate("supplier", s.id, savedEventDate))
-        : [...SUPPLIERS_DATA];
+    if (savedEventRegions.length > 0) {
+        document.querySelectorAll('#supplier-region-group input[name="supplier-region"]').forEach(cb => {
+            cb.checked = savedEventRegions.includes(cb.value);
+        });
+    }
+
+    let lastFilteredSuppliers = SUPPLIERS_DATA.filter(s =>
+        isItemAvailableOnDate("supplier", s.id, savedEventDate) &&
+        isItemInRegions("supplier", s.id, savedEventRegions));
     let lastSupplierParams = { guests: savedEventGuests || null, date: savedEventDate || "" };
     let renderSuppliersFn = null;
 
     if (suppliersSearchForm && suppliersContainer && typeof SUPPLIERS_DATA !== "undefined") {
+
+        /* חלון בחירה כשכבר נשמר ספק מאותה קטגוריה: אפשר להחליף אחד מהם או להוסיף כספק נוסף.
+           מחזיר Promise עם { action: "add" } / { action: "replace", id } או null בביטול */
+        function askSameCategoryChoice(existingSuppliers, newItem) {
+            return new Promise(resolve => {
+                const overlay = document.createElement("div");
+                overlay.className = "modal";
+                const box = document.createElement("div");
+                box.className = "modal-content card";
+
+                const title = document.createElement("h3");
+                title.textContent = `כבר שמרת ספק בקטגוריית ${newItem.categoryName}`;
+                box.appendChild(title);
+
+                const text = document.createElement("p");
+                text.textContent = `מה לעשות עם "${newItem.name}"?`;
+                box.appendChild(text);
+
+                const finish = (value) => {
+                    overlay.remove();
+                    resolve(value);
+                };
+
+                const actions = document.createElement("div");
+                actions.className = "same-category-actions";
+
+                const addBtn = document.createElement("button");
+                addBtn.type = "button";
+                addBtn.className = "btn btn-primary btn-block";
+                addBtn.textContent = "הוספה כספק נוסף";
+                addBtn.addEventListener("click", () => finish({ action: "add" }));
+                actions.appendChild(addBtn);
+
+                existingSuppliers.forEach(existing => {
+                    const replaceBtn = document.createElement("button");
+                    replaceBtn.type = "button";
+                    replaceBtn.className = "btn btn-outline btn-block";
+                    replaceBtn.textContent = `החלפה של ${existing.name}`;
+                    replaceBtn.addEventListener("click", () => finish({ action: "replace", id: existing.id }));
+                    actions.appendChild(replaceBtn);
+                });
+
+                const cancelBtn = document.createElement("button");
+                cancelBtn.type = "button";
+                cancelBtn.className = "btn btn-outline btn-block";
+                cancelBtn.textContent = "ביטול";
+                cancelBtn.addEventListener("click", () => finish(null));
+                actions.appendChild(cancelBtn);
+
+                box.appendChild(actions);
+                overlay.appendChild(box);
+                overlay.addEventListener("click", (e) => { if (e.target === overlay) finish(null); });
+                document.body.appendChild(overlay);
+            });
+        }
+
+        /* שומר ספק; אם כבר יש ספק באותה קטגוריה, שואל אם להחליף או להוסיף */
+        async function saveSupplierWithChoice(itemToSave) {
+            const sameCategory = getSavedEventItems().filter(item =>
+                item.type === "supplier" && item.categoryName === itemToSave.categoryName && item.id !== itemToSave.id);
+            let opts;
+            if (sameCategory.length > 0) {
+                const choice = await askSameCategoryChoice(sameCategory, itemToSave);
+                if (!choice) return { saved: false, replaced: false };
+                opts = { sameCategoryChoice: choice };
+            }
+            return saveEventItem(itemToSave, opts);
+        }
+        window.saveSupplierWithChoice = saveSupplierWithChoice;
 
         function calculateSupplierPrice(supplier, guestsCount) {
             if (supplier.category === "catering" && guestsCount && supplier.pricePerPlate) {
@@ -602,7 +798,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     : "";
 
                 const isAlreadySaved = savedItems.some(item => item.type === "supplier" && item.id === supplier.id);
-                const btnClass = isAlreadySaved ? "btn btn-primary btn-block save-supplier-btn" : "btn btn-dark btn-block save-supplier-btn";
+                const btnClass = isAlreadySaved ? "btn btn-saved btn-block save-supplier-btn" : "btn btn-primary btn-block save-supplier-btn";
                 const btnText = isAlreadySaved ? "שמור באירוע שלי ✓" : "שמירה לאירוע שלי";
 
                 const card = document.createElement("article");
@@ -611,6 +807,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div class="card-img-placeholder">${supplier.image} ${supplier.name}</div>
                     <h3>${supplier.name}</h3>
                     <p><strong>קטגוריה:</strong> ${supplier.categoryName}</p>
+                    <p><strong>אזורי פעילות:</strong> ${supplier.regions.map(r => REGION_NAMES[r]).join(", ")}</p>
+                    <p class="supplier-desc">${supplier.description}</p>
                     <p><strong>דירוג:</strong> ⭐ ${supplier.rating}</p>
                     <p><strong>מחיר משוער:</strong> ₪${finalPrice.toLocaleString()}${cateringNote}</p>
                     <button type="button" class="${btnClass}" data-supplier-id="${supplier.id}">
@@ -621,14 +819,28 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
+        function getSelectedSupplierRegions() {
+            return Array.from(document.querySelectorAll('input[name="supplier-region"]:checked')).map(cb => cb.value);
+        }
+
+        function filterSuppliers({ categories, regions, date, guests, minBudget, maxBudget }) {
+            return SUPPLIERS_DATA.filter(supplier => {
+                const price = calculateSupplierPrice(supplier, guests);
+                return isItemAvailableOnDate("supplier", supplier.id, date)
+                    && categories.includes(supplier.category)
+                    && isItemInRegions("supplier", supplier.id, regions)
+                    && price >= minBudget && price <= maxBudget;
+            });
+        }
+
         renderSuppliersFn = renderSuppliers;
         renderSuppliers(lastFilteredSuppliers);
 
         // עדכון דינמי של מחיר הקייטרינג בכרטיסים בזמן הקלדת מספר אורחים
         if (supplierGuestsInput) {
             supplierGuestsInput.addEventListener("input", () => {
-                const val = parseInt(supplierGuestsInput.value, 10);
-                if (val && val >= 20 && val <= 1500) {
+                const val = Number(supplierGuestsInput.value);
+                if (isValidGuestCount(val)) {
                     lastSupplierParams.guests = val;
                     renderSuppliers(lastFilteredSuppliers);
                 }
@@ -661,15 +873,27 @@ suppliersSearchForm.addEventListener("submit", (e) => {
             }
 
             const guestsInputVal = supplierGuestsInput ? supplierGuestsInput.value : "";
-            const guestsNum = parseInt(guestsInputVal, 10);
-            if (!guestsNum || guestsNum < 20 || guestsNum > 1500) {
-                showDynamicError(supplierGuestsInput, "נא להזין מספר אורחים בין 20 ל-1500");
+            const guestsNum = Number(guestsInputVal);
+            if (!isValidGuestCount(guestsNum)) {
+                showDynamicError(supplierGuestsInput, "נא להזין מספר אורחים שלם בין 20 ל-1500");
                 return;
             }
 
+            const minBudgetInput = document.getElementById("supplier-min-budget");
             const maxBudgetInput = document.getElementById("supplier-max-budget");
+            const minBudgetVal = minBudgetInput ? minBudgetInput.value.trim() : "";
             const maxBudgetVal = maxBudgetInput ? maxBudgetInput.value.trim() : "";
+            let minBudget = 0;
             let maxBudget = Infinity;
+
+            if (minBudgetVal !== "") {
+                const parsedMin = Number(minBudgetVal);
+                if (!Number.isInteger(parsedMin) || parsedMin < 0) {
+                    showDynamicError(minBudgetInput, "נא להזין מחיר מינימלי שלם (0 ומעלה)");
+                    return;
+                }
+                minBudget = parsedMin;
+            }
 
             if (maxBudgetVal !== "") {
                 const parsedBudget = parseInt(maxBudgetVal, 10);
@@ -680,24 +904,54 @@ suppliersSearchForm.addEventListener("submit", (e) => {
                 maxBudget = parsedBudget;
             }
 
+            if (minBudget > maxBudget) {
+                showDynamicError(maxBudgetInput, "המחיר המקסימלי צריך להיות גדול מהמינימלי");
+                return;
+            }
+
+            const selectedSupplierRegions = getSelectedSupplierRegions();
+            if (selectedSupplierRegions.length === 0) {
+                alert("יש לבחור לפחות אזור אחד");
+                return;
+            }
+
             if (!updateEventDateWithConflictCheck(dateVal)) return;
             if (!updateEventGuestsWithConflictCheck(guestsNum)) return;
+            if (!updateEventRegionsWithConflictCheck(selectedSupplierRegions)) return;
 
             lastSupplierParams = { guests: guestsNum, date: dateVal };
+            hasSearched = true;
 
-            lastFilteredSuppliers = SUPPLIERS_DATA.filter(supplier => {
-                const matchDate = isItemAvailableOnDate("supplier", supplier.id, dateVal);
-                const matchCategory = selectedCategories.includes(supplier.category);
-                const calculatedPrice = calculateSupplierPrice(supplier, guestsNum);
-                const matchBudget = calculatedPrice <= maxBudget;
-                return matchDate && matchCategory && matchBudget;
+            lastFilteredSuppliers = filterSuppliers({
+                categories: selectedCategories, regions: selectedSupplierRegions,
+                date: dateVal, guests: guestsNum, minBudget, maxBudget
             });
 
             renderSuppliers(lastFilteredSuppliers);
         });
 
+        // שינוי קטגוריה או אזור מעדכן את התוצאות מיד, כל עוד שאר הפרטים כבר תקינים
+        suppliersSearchForm.addEventListener("change", (e) => {
+            if (!e.target.matches('input[name="supplier-type"], input[name="supplier-region"]')) return;
+            const categories = Array.from(document.querySelectorAll('input[name="supplier-type"]:checked')).map(cb => cb.value);
+            const regions = getSelectedSupplierRegions();
+            const dateVal = document.getElementById("supplier-date").value;
+            const guestsNum = Number(supplierGuestsInput.value);
+            const minVal = document.getElementById("supplier-min-budget").value.trim();
+            const maxVal = document.getElementById("supplier-max-budget").value.trim();
+            const minBudget = minVal === "" ? 0 : Number(minVal);
+            const maxBudget = maxVal === "" ? Infinity : Number(maxVal);
+            if (categories.length === 0 || regions.length === 0) return;
+            if (!hasSearched && !dateVal) return;
+            if (!dateVal || dateVal < todayStr || !isValidGuestCount(guestsNum)) return;
+            if (isNaN(minBudget) || isNaN(maxBudget) || minBudget < 0 || maxBudget <= 0 || minBudget > maxBudget) return;
+            lastSupplierParams = { guests: guestsNum, date: dateVal };
+            lastFilteredSuppliers = filterSuppliers({ categories, regions, date: dateVal, guests: guestsNum, minBudget, maxBudget });
+            renderSuppliers(lastFilteredSuppliers);
+        });
+
         // שמירת ספק לאירוע שלי
-        suppliersContainer.addEventListener("click", (e) => {
+        suppliersContainer.addEventListener("click", async (e) => {
             const btn = e.target.closest(".save-supplier-btn");
             if (!btn) return;
 
@@ -715,8 +969,8 @@ suppliersSearchForm.addEventListener("submit", (e) => {
                 return;
             }
 
-            const guestsNum = parseInt(supplierGuestsInput?.value, 10) || getSavedEventGuests();
-            if (!guestsNum || guestsNum < 20 || guestsNum > 1500) {
+            const guestsNum = Number(supplierGuestsInput?.value) || getSavedEventGuests();
+            if (!isValidGuestCount(guestsNum)) {
                 clearFormErrors(suppliersSearchForm);
                 showDynamicError(supplierGuestsInput, "נא להזין מספר אורחים (20–1500) לפני שמירת ספק");
                 return;
@@ -749,9 +1003,10 @@ suppliersSearchForm.addEventListener("submit", (e) => {
 
             if (!updateEventDateWithConflictCheck(currentDateVal)) return;
             if (!updateEventGuestsWithConflictCheck(guestsNum)) return;
+            if (!updateEventRegionsWithConflictCheck(getSelectedSupplierRegions())) return;
             lastSupplierParams = { guests: guestsNum, date: currentDateVal };
 
-            const result = saveEventItem(itemToSave);
+            const result = await saveSupplierWithChoice(itemToSave);
 
             if (result.saved) {
                 renderSuppliers(lastFilteredSuppliers);
@@ -788,6 +1043,14 @@ function renderMyEventPage() {
             }
         }
 
+        const currentRegions = getSavedEventRegions();
+        const regionDisplayEl = document.getElementById("my-event-region-display");
+        if (regionDisplayEl) {
+            regionDisplayEl.textContent = currentRegions.length > 0
+                ? `אזור האירוע: ${currentRegions.map(r => REGION_NAMES[r]).join(", ")}`
+                : "טרם נבחר אזור לאירוע (לחצו על 'עריכת אזור' לבחירה)";
+        }
+
         const guestsDisplayEl = document.getElementById("my-event-guests-display");
         if (guestsDisplayEl) {
             guestsDisplayEl.textContent = currentEventGuests
@@ -811,7 +1074,8 @@ function renderMyEventPage() {
                 usedBudget += item.price;
                 const isDateOk = isItemAvailableOnDate(item.type, item.id, currentEventDate);
                 const isGuestsOk = isItemCompatibleWithGuests(item.type, item.id, currentEventGuests);
-                const isFullyCompatible = isDateOk && isGuestsOk;
+                const isRegionOk = isItemInRegions(item.type, item.id, currentRegions);
+                const isFullyCompatible = isDateOk && isGuestsOk && isRegionOk;
 
                 if (!isFullyCompatible) {
                     hasIncompatibleItems = true;
@@ -826,12 +1090,15 @@ function renderMyEventPage() {
                     const capText = venue ? ` (${venue.minGuests}-${venue.maxGuests})` : "";
                     badgesHtml += `<br><span class="status-badge-unavailable">לא מתאים לכמות האורחים${capText}!</span>`;
                 }
-                if (isFullyCompatible && !isDateExpired && (currentEventDate || currentEventGuests)) {
+                if (!isRegionOk) {
+                    badgesHtml += `<br><span class="status-badge-unavailable">לא באזור האירוע!</span>`;
+                }
+                if (isFullyCompatible && !isDateExpired && (currentEventDate || currentEventGuests || currentRegions.length > 0)) {
                     badgesHtml += `<br><span class="status-badge-available">תואם לפרטי האירוע ✓</span>`;
                 }
 
                 const replaceLink = !isFullyCompatible
-                    ? `<a href="${item.type === "venue" ? "search-venue.html" : "suppliers.html"}" class="btn btn-dark btn-sm">החלפה</a> `
+                    ? `<a href="${item.type === "venue" ? "search-venue.html" : "suppliers.html"}" class="btn btn-primary btn-sm">החלפה</a> `
                     : "";
 
                 const tr = document.createElement("tr");
@@ -865,7 +1132,7 @@ function renderMyEventPage() {
                 alertBox.classList.remove("hidden");
             } else if (hasIncompatibleItems) {
                 if (alertDetailsSpan) {
-                    alertDetailsSpan.textContent = "חלק מהבחירות שלך אינן זמינות בתאריך או אינן מתאימות למספר האורחים המעודכן. מומלץ להחליף את הפריטים המסומנים.";
+                    alertDetailsSpan.textContent = "חלק מהבחירות שלך אינן זמינות בתאריך, אינן מתאימות למספר האורחים או אינן באזור האירוע. מומלץ להחליף את הפריטים המסומנים.";
                 }
                 alertBox.classList.remove("hidden");
             } else {
@@ -1020,9 +1287,9 @@ function renderMyEventPage() {
             clearFormErrors(editGuestsForm);
 
             const input = document.getElementById("new-event-guests");
-            const newGuests = parseInt(input.value, 10);
+            const newGuests = Number(input.value);
 
-            if (!newGuests || newGuests < 20 || newGuests > 1500) {
+            if (!isValidGuestCount(newGuests)) {
                 showFieldError("new-event-guests", "error-new-guests", "נא להזין מספר אורחים תקין (בין 20 ל-1,500)");
                 return;
             }
@@ -1034,21 +1301,70 @@ function renderMyEventPage() {
         });
     }
 
+    // חיבור מודאל עריכת אזור האירוע (כולל הקפצת אישור אם יש התנגשות)
+    const regionModal = document.getElementById("region-modal");
+    const editRegionForm = document.getElementById("edit-region-form");
+    setupModal("region-modal", "open-region-modal", "close-region-modal", "edit-region-form", () => {
+        const saved = getSavedEventRegions();
+        document.querySelectorAll('#edit-region-form input[name="new-region"]').forEach(cb => {
+            cb.checked = saved.includes(cb.value);
+        });
+    });
+
+    if (editRegionForm && regionModal) {
+        editRegionForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            clearFormErrors(editRegionForm);
+
+            const chosen = Array.from(
+                editRegionForm.querySelectorAll('input[name="new-region"]:checked')
+            ).map(cb => cb.value);
+
+            if (chosen.length === 0) {
+                showFieldError("", "error-new-region", "יש לבחור לפחות אזור אחד");
+                return;
+            }
+
+            if (!updateEventRegionsWithConflictCheck(chosen)) return;
+
+            renderMyEventPage();
+            regionModal.classList.add("hidden");
+        });
+    }
+
     /* ==========================================
        7. השלמת שמירה אוטומטית לאחר חזרה מהתחברות/הרשמה
        ========================================== */
-    const pendingData = safeJsonParse(localStorage.getItem(STORAGE_KEYS.PENDING_SAVE), null);
+    const pendingData = safeJsonParse(sessionStorage.getItem(STORAGE_KEYS.PENDING_SAVE), null);
     const loggedInUser = safeJsonParse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER), null);
 
     if (pendingData && loggedInUser) {
         const currentPage = window.location.pathname.split("/").pop();
-        if (currentPage === pendingData.returnUrl) {
-            localStorage.removeItem(STORAGE_KEYS.PENDING_SAVE);
+        if (currentPage === pendingData.returnUrl && !pendingData.item) {
+            sessionStorage.removeItem(STORAGE_KEYS.PENDING_SAVE);
+        } else if (currentPage === pendingData.returnUrl) {
+            sessionStorage.removeItem(STORAGE_KEYS.PENDING_SAVE);
+            const searchForm = getSearchForm();
+            restoreFormState(searchForm, pendingData.formState);
             const dateOk = updateEventDateWithConflictCheck(pendingData.eventDate);
             const guestsOk = dateOk && updateEventGuestsWithConflictCheck(pendingData.eventGuests);
+            // מריץ שוב את החיפוש שהמשתמש ביצע לפני ההתחברות
+            if (searchForm && pendingData.hasSearched) {
+                searchForm.requestSubmit();
+            }
             if (dateOk && guestsOk) {
-                const res = saveEventItem(pendingData.item);
+                const res = pendingData.item.type === "supplier" && window.saveSupplierWithChoice
+                    ? await window.saveSupplierWithChoice(pendingData.item)
+                    : saveEventItem(pendingData.item);
                 if (res.saved) {
+                    // אם לא בוצע חיפוש לפני ההתחברות, הרשימה מסוננת לפי פרטי האירוע שנשמרו
+                    if (!pendingData.hasSearched) {
+                        lastFilteredVenues = lastFilteredVenues.filter(v =>
+                            isItemAvailableOnDate("venue", v.id, pendingData.eventDate) &&
+                            isItemCompatibleWithGuests("venue", v.id, pendingData.eventGuests));
+                        lastFilteredSuppliers = lastFilteredSuppliers.filter(s =>
+                            isItemAvailableOnDate("supplier", s.id, pendingData.eventDate));
+                    }
                     if (renderVenuesFn) renderVenuesFn(lastFilteredVenues);
                     if (renderSuppliersFn) renderSuppliersFn(lastFilteredSuppliers);
                     const actionMsg = res.replaced ? "הוחלף ונשמר" : "נשמר";
