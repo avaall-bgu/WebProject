@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
 
     /* כיבוי ולידציית דפדפן מובנית לכל הטפסים באתר במקום אחד */
     const allForms = document.querySelectorAll("form");
@@ -685,13 +685,88 @@ document.addEventListener("DOMContentLoaded", () => {
     const supplierResultsCount = document.getElementById("suppliers-results-count");
     const supplierGuestsInput = document.getElementById("supplier-guests");
 
-    let lastFilteredSuppliers = savedEventDate
-        ? SUPPLIERS_DATA.filter(s => isItemAvailableOnDate("supplier", s.id, savedEventDate))
-        : [...SUPPLIERS_DATA];
+    if (savedEventRegions.length > 0) {
+        document.querySelectorAll('#supplier-region-group input[name="supplier-region"]').forEach(cb => {
+            cb.checked = savedEventRegions.includes(cb.value);
+        });
+    }
+
+    let lastFilteredSuppliers = SUPPLIERS_DATA.filter(s =>
+        isItemAvailableOnDate("supplier", s.id, savedEventDate) &&
+        isItemInRegions("supplier", s.id, savedEventRegions));
     let lastSupplierParams = { guests: savedEventGuests || null, date: savedEventDate || "" };
     let renderSuppliersFn = null;
 
     if (suppliersSearchForm && suppliersContainer && typeof SUPPLIERS_DATA !== "undefined") {
+
+        /* חלון בחירה כשכבר נשמר ספק מאותה קטגוריה: אפשר להחליף אחד מהם או להוסיף כספק נוסף.
+           מחזיר Promise עם { action: "add" } / { action: "replace", id } או null בביטול */
+        function askSameCategoryChoice(existingSuppliers, newItem) {
+            return new Promise(resolve => {
+                const overlay = document.createElement("div");
+                overlay.className = "modal";
+                const box = document.createElement("div");
+                box.className = "modal-content card";
+
+                const title = document.createElement("h3");
+                title.textContent = `כבר שמרת ספק בקטגוריית ${newItem.categoryName}`;
+                box.appendChild(title);
+
+                const text = document.createElement("p");
+                text.textContent = `מה לעשות עם "${newItem.name}"?`;
+                box.appendChild(text);
+
+                const finish = (value) => {
+                    overlay.remove();
+                    resolve(value);
+                };
+
+                const actions = document.createElement("div");
+                actions.className = "same-category-actions";
+
+                const addBtn = document.createElement("button");
+                addBtn.type = "button";
+                addBtn.className = "btn btn-primary btn-block";
+                addBtn.textContent = "הוספה כספק נוסף";
+                addBtn.addEventListener("click", () => finish({ action: "add" }));
+                actions.appendChild(addBtn);
+
+                existingSuppliers.forEach(existing => {
+                    const replaceBtn = document.createElement("button");
+                    replaceBtn.type = "button";
+                    replaceBtn.className = "btn btn-outline btn-block";
+                    replaceBtn.textContent = `החלפה של ${existing.name}`;
+                    replaceBtn.addEventListener("click", () => finish({ action: "replace", id: existing.id }));
+                    actions.appendChild(replaceBtn);
+                });
+
+                const cancelBtn = document.createElement("button");
+                cancelBtn.type = "button";
+                cancelBtn.className = "btn btn-outline btn-block";
+                cancelBtn.textContent = "ביטול";
+                cancelBtn.addEventListener("click", () => finish(null));
+                actions.appendChild(cancelBtn);
+
+                box.appendChild(actions);
+                overlay.appendChild(box);
+                overlay.addEventListener("click", (e) => { if (e.target === overlay) finish(null); });
+                document.body.appendChild(overlay);
+            });
+        }
+
+        /* שומר ספק; אם כבר יש ספק באותה קטגוריה, שואל אם להחליף או להוסיף */
+        async function saveSupplierWithChoice(itemToSave) {
+            const sameCategory = getSavedEventItems().filter(item =>
+                item.type === "supplier" && item.categoryName === itemToSave.categoryName && item.id !== itemToSave.id);
+            let opts;
+            if (sameCategory.length > 0) {
+                const choice = await askSameCategoryChoice(sameCategory, itemToSave);
+                if (!choice) return { saved: false, replaced: false };
+                opts = { sameCategoryChoice: choice };
+            }
+            return saveEventItem(itemToSave, opts);
+        }
+        window.saveSupplierWithChoice = saveSupplierWithChoice;
 
         function calculateSupplierPrice(supplier, guestsCount) {
             if (supplier.category === "catering" && guestsCount && supplier.pricePerPlate) {
@@ -732,6 +807,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div class="card-img-placeholder">${supplier.image} ${supplier.name}</div>
                     <h3>${supplier.name}</h3>
                     <p><strong>קטגוריה:</strong> ${supplier.categoryName}</p>
+                    <p><strong>אזורי פעילות:</strong> ${supplier.regions.map(r => REGION_NAMES[r]).join(", ")}</p>
+                    <p class="supplier-desc">${supplier.description}</p>
                     <p><strong>דירוג:</strong> ⭐ ${supplier.rating}</p>
                     <p><strong>מחיר משוער:</strong> ₪${finalPrice.toLocaleString()}${cateringNote}</p>
                     <button type="button" class="${btnClass}" data-supplier-id="${supplier.id}">
@@ -740,6 +817,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 `;
                 suppliersContainer.appendChild(card);
             }
+        }
+
+        function getSelectedSupplierRegions() {
+            return Array.from(document.querySelectorAll('input[name="supplier-region"]:checked')).map(cb => cb.value);
+        }
+
+        function filterSuppliers({ categories, regions, date, guests, minBudget, maxBudget }) {
+            return SUPPLIERS_DATA.filter(supplier => {
+                const price = calculateSupplierPrice(supplier, guests);
+                return isItemAvailableOnDate("supplier", supplier.id, date)
+                    && categories.includes(supplier.category)
+                    && isItemInRegions("supplier", supplier.id, regions)
+                    && price >= minBudget && price <= maxBudget;
+            });
         }
 
         renderSuppliersFn = renderSuppliers;
@@ -788,9 +879,21 @@ suppliersSearchForm.addEventListener("submit", (e) => {
                 return;
             }
 
+            const minBudgetInput = document.getElementById("supplier-min-budget");
             const maxBudgetInput = document.getElementById("supplier-max-budget");
+            const minBudgetVal = minBudgetInput ? minBudgetInput.value.trim() : "";
             const maxBudgetVal = maxBudgetInput ? maxBudgetInput.value.trim() : "";
+            let minBudget = 0;
             let maxBudget = Infinity;
+
+            if (minBudgetVal !== "") {
+                const parsedMin = Number(minBudgetVal);
+                if (!Number.isInteger(parsedMin) || parsedMin < 0) {
+                    showDynamicError(minBudgetInput, "נא להזין מחיר מינימלי שלם (0 ומעלה)");
+                    return;
+                }
+                minBudget = parsedMin;
+            }
 
             if (maxBudgetVal !== "") {
                 const parsedBudget = parseInt(maxBudgetVal, 10);
@@ -801,25 +904,54 @@ suppliersSearchForm.addEventListener("submit", (e) => {
                 maxBudget = parsedBudget;
             }
 
+            if (minBudget > maxBudget) {
+                showDynamicError(maxBudgetInput, "המחיר המקסימלי צריך להיות גדול מהמינימלי");
+                return;
+            }
+
+            const selectedSupplierRegions = getSelectedSupplierRegions();
+            if (selectedSupplierRegions.length === 0) {
+                alert("יש לבחור לפחות אזור אחד");
+                return;
+            }
+
             if (!updateEventDateWithConflictCheck(dateVal)) return;
             if (!updateEventGuestsWithConflictCheck(guestsNum)) return;
+            if (!updateEventRegionsWithConflictCheck(selectedSupplierRegions)) return;
 
             lastSupplierParams = { guests: guestsNum, date: dateVal };
             hasSearched = true;
 
-            lastFilteredSuppliers = SUPPLIERS_DATA.filter(supplier => {
-                const matchDate = isItemAvailableOnDate("supplier", supplier.id, dateVal);
-                const matchCategory = selectedCategories.includes(supplier.category);
-                const calculatedPrice = calculateSupplierPrice(supplier, guestsNum);
-                const matchBudget = calculatedPrice <= maxBudget;
-                return matchDate && matchCategory && matchBudget;
+            lastFilteredSuppliers = filterSuppliers({
+                categories: selectedCategories, regions: selectedSupplierRegions,
+                date: dateVal, guests: guestsNum, minBudget, maxBudget
             });
 
             renderSuppliers(lastFilteredSuppliers);
         });
 
+        // שינוי קטגוריה או אזור מעדכן את התוצאות מיד, כל עוד שאר הפרטים כבר תקינים
+        suppliersSearchForm.addEventListener("change", (e) => {
+            if (!e.target.matches('input[name="supplier-type"], input[name="supplier-region"]')) return;
+            const categories = Array.from(document.querySelectorAll('input[name="supplier-type"]:checked')).map(cb => cb.value);
+            const regions = getSelectedSupplierRegions();
+            const dateVal = document.getElementById("supplier-date").value;
+            const guestsNum = Number(supplierGuestsInput.value);
+            const minVal = document.getElementById("supplier-min-budget").value.trim();
+            const maxVal = document.getElementById("supplier-max-budget").value.trim();
+            const minBudget = minVal === "" ? 0 : Number(minVal);
+            const maxBudget = maxVal === "" ? Infinity : Number(maxVal);
+            if (categories.length === 0 || regions.length === 0) return;
+            if (!hasSearched && !dateVal) return;
+            if (!dateVal || dateVal < todayStr || !isValidGuestCount(guestsNum)) return;
+            if (isNaN(minBudget) || isNaN(maxBudget) || minBudget < 0 || maxBudget <= 0 || minBudget > maxBudget) return;
+            lastSupplierParams = { guests: guestsNum, date: dateVal };
+            lastFilteredSuppliers = filterSuppliers({ categories, regions, date: dateVal, guests: guestsNum, minBudget, maxBudget });
+            renderSuppliers(lastFilteredSuppliers);
+        });
+
         // שמירת ספק לאירוע שלי
-        suppliersContainer.addEventListener("click", (e) => {
+        suppliersContainer.addEventListener("click", async (e) => {
             const btn = e.target.closest(".save-supplier-btn");
             if (!btn) return;
 
@@ -871,9 +1003,10 @@ suppliersSearchForm.addEventListener("submit", (e) => {
 
             if (!updateEventDateWithConflictCheck(currentDateVal)) return;
             if (!updateEventGuestsWithConflictCheck(guestsNum)) return;
+            if (!updateEventRegionsWithConflictCheck(getSelectedSupplierRegions())) return;
             lastSupplierParams = { guests: guestsNum, date: currentDateVal };
 
-            const result = saveEventItem(itemToSave);
+            const result = await saveSupplierWithChoice(itemToSave);
 
             if (result.saved) {
                 renderSuppliers(lastFilteredSuppliers);
@@ -1220,7 +1353,9 @@ function renderMyEventPage() {
                 searchForm.requestSubmit();
             }
             if (dateOk && guestsOk) {
-                const res = saveEventItem(pendingData.item);
+                const res = pendingData.item.type === "supplier" && window.saveSupplierWithChoice
+                    ? await window.saveSupplierWithChoice(pendingData.item)
+                    : saveEventItem(pendingData.item);
                 if (res.saved) {
                     // אם לא בוצע חיפוש לפני ההתחברות, הרשימה מסוננת לפי פרטי האירוע שנשמרו
                     if (!pendingData.hasSearched) {

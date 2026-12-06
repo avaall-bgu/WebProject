@@ -120,32 +120,63 @@ const VENUES_DATA = [
     }
 ];
 
+/* ספקים: הנתונים (שמות, אזורי פעילות, תיאורים ומחירים) הם נתוני הדגמה */
 const SUPPLIERS_DATA = [
     {
         id: 101,
         name: "סטודיו פלאש - צילום",
         category: "photography",
         categoryName: "צלם",
+        regions: ["center", "jerusalem"],
+        description: "צילום תדמית וחתונות בסגנון דוקומנטרי, כולל אלבום דיגיטלי.",
         price: 12000,
         rating: 4.9,
         bookedDates: [DEMO_BOOKED_SOON, "2026-12-25"],
         image: "📷"
     },
     {
+        id: 105,
+        name: "עדי לוי - צילום וידאו",
+        category: "photography",
+        categoryName: "צלם",
+        regions: ["north", "center"],
+        description: "צלם וידאו וסטילס, עם סרטון תקציר קצר ביום שאחרי האירוע.",
+        price: 9000,
+        rating: 4.6,
+        bookedDates: [],
+        image: "🎥"
+    },
+    {
         id: 102,
         name: "DJ מקסימום - מוזיקה",
         category: "dj",
         categoryName: "DJ",
+        regions: ["center", "south", "jerusalem"],
+        description: "תקליטן לחתונות, מוזיקה ישראלית ובינלאומית וציוד הגברה מלא.",
         price: 6500,
         rating: 4.8,
         bookedDates: [DEMO_BOOKED_NEXT_MONTH],
         image: "🎧"
     },
     {
+        id: 106,
+        name: "להקת גרוב - מוזיקה חיה",
+        category: "dj",
+        categoryName: "DJ",
+        regions: ["north", "center"],
+        description: "להקה בת חמישה נגנים עם רפרטואר מזרחי ולועזי לאורך כל הערב.",
+        price: 14000,
+        rating: 4.7,
+        bookedDates: [],
+        image: "🎷"
+    },
+    {
         id: 103,
         name: "עיצובי פרחים שלזנגר",
         category: "design",
         categoryName: "עיצוב אירועים",
+        regions: ["center", "north", "jerusalem", "south"],
+        description: "עיצוב חופה, שולחנות וכניסה בפרחים טריים לפי קונספט שנבחר יחד.",
         price: 8500,
         rating: 4.7,
         bookedDates: [],
@@ -156,6 +187,8 @@ const SUPPLIERS_DATA = [
         name: "קייטרינג טעמים מענגים",
         category: "catering",
         categoryName: "קייטרינג",
+        regions: ["center", "south"],
+        description: "תפריט בשרי עם תוספות עונתיות, כולל צוות הגשה.",
         price: 25000,
         pricePerPlate: 110,
         rating: 5.0,
@@ -279,7 +312,9 @@ function getSavedEventItems() {
 }
 
 /* שומר פריט חדש לאירוע ומחזיר אובייקט סטטוס: { saved: boolean, replaced: boolean } */
-function saveEventItem(newItem) {
+/* opts.sameCategoryChoice (לספקים בלבד): { action: "add" } או { action: "replace", id } -
+   מתקבל מחלון הבחירה, ולכן לא מוצג אישור נוסף */
+function saveEventItem(newItem, opts) {
     const items = getSavedEventItems();
 
     // 1. טיפול באולם (אולם אחד לאירוע)
@@ -324,6 +359,23 @@ function saveEventItem(newItem) {
     const sameCategorySupplier = items.find(
         item => item.type === "supplier" && item.categoryName === newItem.categoryName
     );
+
+    const choice = opts && opts.sameCategoryChoice;
+    if (sameCategorySupplier && choice && choice.action === "add") {
+        items.push(newItem);
+        localStorage.setItem(STORAGE_KEYS.EVENT_ITEMS, JSON.stringify(items));
+        return { saved: true, replaced: false };
+    }
+    if (sameCategorySupplier && choice && choice.action === "replace") {
+        const idx = items.findIndex(item => item.type === "supplier" && item.id === choice.id);
+        if (idx >= 0) {
+            items[idx] = newItem;
+        } else {
+            items.push(newItem);
+        }
+        localStorage.setItem(STORAGE_KEYS.EVENT_ITEMS, JSON.stringify(items));
+        return { saved: true, replaced: idx >= 0 };
+    }
 
     if (sameCategorySupplier) {
         const confirmReplace = confirm(

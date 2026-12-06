@@ -64,6 +64,16 @@
                     </div>
 
                     <div class="form-group">
+                        <label>אזור:</label>
+                        <div class="checkbox-group" id="supplier-region-group">
+                            <label><input type="checkbox" name="supplier-region" value="north" checked> צפון</label>
+                            <label><input type="checkbox" name="supplier-region" value="center" checked> מרכז</label>
+                            <label><input type="checkbox" name="supplier-region" value="jerusalem" checked> ירושלים</label>
+                            <label><input type="checkbox" name="supplier-region" value="south" checked> דרום</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
                         <label for="supplier-date">תאריך האירוע *</label>
                         <input type="date" id="supplier-date">
                     </div>
@@ -74,7 +84,12 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="supplier-max-budget">תקציב מקסימלי לספק (₪):</label>
+                        <label for="supplier-min-budget">מחיר מינימלי (₪):</label>
+                        <input type="number" id="supplier-min-budget" placeholder="לדוגמה: 5000" min="0">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="supplier-max-budget">מחיר מקסימלי (₪):</label>
                         <input type="number" id="supplier-max-budget" placeholder="לדוגמה: 15000" min="0">
                     </div>
 

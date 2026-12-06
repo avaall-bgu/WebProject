@@ -569,6 +569,18 @@ input.input-error {
     margin-bottom: 0;
 }
 
+.same-category-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-sm);
+    margin-top: var(--gap-md);
+}
+
+.supplier-desc {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
 .modal-actions {
     margin-top: 20px;
     gap: var(--gap-sm);
