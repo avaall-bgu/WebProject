@@ -492,8 +492,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             if (venueEmptyState) venueEmptyState.classList.add("hidden");
 
-            const savedItems = getSavedEventItems();
-
+const currentUser = safeJsonParse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER), null);
+const savedItems = (currentUser && currentUser.email) ? getSavedEventItems() : [];
             for (const venue of sortedList) {
                 const totalCost = venue.pricePerPlate * guestsCount;
                 const isAlreadySaved = savedItems.some(item => item.type === "venue" && item.id === venue.id);
@@ -788,7 +788,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                 supplierResultsCount.textContent = `נמצאו ${suppliersList.length} ספקים`;
             }
 
-            const savedItems = getSavedEventItems();
+            const currentUser = safeJsonParse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER), null);
+const savedItems = (currentUser && currentUser.email) ? getSavedEventItems() : [];
             const activeGuests = lastSupplierParams.guests || getSavedEventGuests();
 
             for (const supplier of suppliersList) {
