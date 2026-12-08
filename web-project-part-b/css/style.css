@@ -331,6 +331,7 @@ input.input-error {
 .hero-content {
     max-width: 720px;
     margin: 0 auto;
+    text-align: center;
 }
 
 .hero-subtitle {

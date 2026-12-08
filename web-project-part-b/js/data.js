@@ -212,6 +212,12 @@ const STORAGE_KEYS = {
     PENDING_SAVE: "wedding_click_pending_save"
 };
 
+// כל משתמש מקבל אירוע משלו: מוסיפים את המייל שלו לשם המפתח
+function eventKey(baseKey) {
+    const user = safeJsonParse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER), null);
+    return (user && user.email) ? `${baseKey}_${user.email}` : baseKey;
+}
+
 function isItemAvailableOnDate(type, id, dateStr) {
     if (!dateStr) return true;
     const sourceList = type === "venue" ? VENUES_DATA : SUPPLIERS_DATA;
@@ -247,34 +253,34 @@ function isItemInRegions(type, id, regions) {
 }
 
 function getSavedEventRegions() {
-    const parsed = safeJsonParse(localStorage.getItem(STORAGE_KEYS.EVENT_REGIONS), []);
+    const parsed = safeJsonParse(localStorage.getItem(eventKey(STORAGE_KEYS.EVENT_REGIONS)), []);
     return Array.isArray(parsed) ? parsed.filter(r => REGION_NAMES[r]) : [];
 }
 
 function setSavedEventRegions(regions) {
     if (!Array.isArray(regions) || regions.length === 0) return;
-    localStorage.setItem(STORAGE_KEYS.EVENT_REGIONS, JSON.stringify(regions));
+    localStorage.setItem(eventKey(STORAGE_KEYS.EVENT_REGIONS), JSON.stringify(regions));
 }
 
 function getSavedEventDate() {
-    return localStorage.getItem(STORAGE_KEYS.EVENT_DATE) || "";
+    return localStorage.getItem(eventKey(STORAGE_KEYS.EVENT_DATE)) || "";
 }
 
 function setSavedEventDate(dateStr) {
     if (dateStr) {
-        localStorage.setItem(STORAGE_KEYS.EVENT_DATE, dateStr);
+        localStorage.setItem(eventKey(STORAGE_KEYS.EVENT_DATE), dateStr);
     }
 }
 
 function getSavedEventGuests() {
-    const val = localStorage.getItem(STORAGE_KEYS.EVENT_GUESTS);
+    const val = localStorage.getItem(eventKey(STORAGE_KEYS.EVENT_GUESTS));
     return val ? parseInt(val, 10) : null;
 }
 
 /* מעדכן את מספר האורחים ומחשב מחדש אוטומטית עלויות של אולם וספקים שתלויים בכמות אורחים (כמו קייטרינג) */
 function setSavedEventGuests(guestsCount) {
     if (!guestsCount || guestsCount <= 0) return;
-    localStorage.setItem(STORAGE_KEYS.EVENT_GUESTS, String(guestsCount));
+    localStorage.setItem(eventKey(STORAGE_KEYS.EVENT_GUESTS), String(guestsCount));
 
     const items = getSavedEventItems();
     if (items.length === 0) return;
@@ -302,11 +308,11 @@ function setSavedEventGuests(guestsCount) {
         return item;
     });
 
-    localStorage.setItem(STORAGE_KEYS.EVENT_ITEMS, JSON.stringify(updatedItems));
+    localStorage.setItem(eventKey(STORAGE_KEYS.EVENT_ITEMS), JSON.stringify(updatedItems));
 }
 
 function getSavedEventItems() {
-    const raw = localStorage.getItem(STORAGE_KEYS.EVENT_ITEMS);
+    const raw = localStorage.getItem(eventKey(STORAGE_KEYS.EVENT_ITEMS));
     const parsed = safeJsonParse(raw, []);
     return Array.isArray(parsed) ? parsed : [];
 }
@@ -340,12 +346,12 @@ function saveEventItem(newItem, opts) {
 
             const filtered = items.filter(item => item.type !== "venue");
             filtered.unshift(newItem);
-            localStorage.setItem(STORAGE_KEYS.EVENT_ITEMS, JSON.stringify(filtered));
+            localStorage.setItem(eventKey(STORAGE_KEYS.EVENT_ITEMS), JSON.stringify(filtered));
             return { saved: true, replaced: true };
         }
 
         items.unshift(newItem);
-        localStorage.setItem(STORAGE_KEYS.EVENT_ITEMS, JSON.stringify(items));
+        localStorage.setItem(eventKey(STORAGE_KEYS.EVENT_ITEMS), JSON.stringify(items));
         return { saved: true, replaced: false };
     }
 
@@ -363,7 +369,7 @@ function saveEventItem(newItem, opts) {
     const choice = opts && opts.sameCategoryChoice;
     if (sameCategorySupplier && choice && choice.action === "add") {
         items.push(newItem);
-        localStorage.setItem(STORAGE_KEYS.EVENT_ITEMS, JSON.stringify(items));
+        localStorage.setItem(eventKey(STORAGE_KEYS.EVENT_ITEMS), JSON.stringify(items));
         return { saved: true, replaced: false };
     }
     if (sameCategorySupplier && choice && choice.action === "replace") {
@@ -373,7 +379,7 @@ function saveEventItem(newItem, opts) {
         } else {
             items.push(newItem);
         }
-        localStorage.setItem(STORAGE_KEYS.EVENT_ITEMS, JSON.stringify(items));
+        localStorage.setItem(eventKey(STORAGE_KEYS.EVENT_ITEMS), JSON.stringify(items));
         return { saved: true, replaced: idx >= 0 };
     }
 
@@ -388,26 +394,26 @@ function saveEventItem(newItem, opts) {
         const updatedItems = items.map(item =>
             (item.type === "supplier" && item.categoryName === newItem.categoryName) ? newItem : item
         );
-        localStorage.setItem(STORAGE_KEYS.EVENT_ITEMS, JSON.stringify(updatedItems));
+        localStorage.setItem(eventKey(STORAGE_KEYS.EVENT_ITEMS), JSON.stringify(updatedItems));
         return { saved: true, replaced: true };
     }
 
     items.push(newItem);
-    localStorage.setItem(STORAGE_KEYS.EVENT_ITEMS, JSON.stringify(items));
+    localStorage.setItem(eventKey(STORAGE_KEYS.EVENT_ITEMS), JSON.stringify(items));
     return { saved: true, replaced: false };
 }
 
 function removeEventItemByIndex(index) {
     const items = getSavedEventItems();
     items.splice(index, 1);
-    localStorage.setItem(STORAGE_KEYS.EVENT_ITEMS, JSON.stringify(items));
+    localStorage.setItem(eventKey(STORAGE_KEYS.EVENT_ITEMS), JSON.stringify(items));
 }
 
 function getSavedTotalBudget() {
-    const val = localStorage.getItem(STORAGE_KEYS.TOTAL_BUDGET);
+    const val = localStorage.getItem(eventKey(STORAGE_KEYS.TOTAL_BUDGET));
     return val ? parseInt(val, 10) : 250000;
 }
 
 function setSavedTotalBudget(amount) {
-    localStorage.setItem(STORAGE_KEYS.TOTAL_BUDGET, String(amount));
+    localStorage.setItem(eventKey(STORAGE_KEYS.TOTAL_BUDGET), String(amount));
 }

@@ -492,8 +492,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             if (venueEmptyState) venueEmptyState.classList.add("hidden");
 
-const currentUser = safeJsonParse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER), null);
-const savedItems = (currentUser && currentUser.email) ? getSavedEventItems() : [];
+            const currentUser = safeJsonParse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER), null);
+            const savedItems = (currentUser && currentUser.email) ? getSavedEventItems() : [];
             for (const venue of sortedList) {
                 const totalCost = venue.pricePerPlate * guestsCount;
                 const isAlreadySaved = savedItems.some(item => item.type === "venue" && item.id === venue.id);
@@ -789,7 +789,7 @@ const savedItems = (currentUser && currentUser.email) ? getSavedEventItems() : [
             }
 
             const currentUser = safeJsonParse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER), null);
-const savedItems = (currentUser && currentUser.email) ? getSavedEventItems() : [];
+            const savedItems = (currentUser && currentUser.email) ? getSavedEventItems() : [];
             const activeGuests = lastSupplierParams.guests || getSavedEventGuests();
 
             for (const supplier of suppliersList) {
@@ -848,7 +848,7 @@ const savedItems = (currentUser && currentUser.email) ? getSavedEventItems() : [
             });
         }
 
-suppliersSearchForm.addEventListener("submit", (e) => {
+        suppliersSearchForm.addEventListener("submit", (e) => {
             e.preventDefault();
             clearFormErrors(suppliersSearchForm);
 
@@ -1022,7 +1022,7 @@ suppliersSearchForm.addEventListener("submit", (e) => {
        ========================================== */
     const myEventTbody = document.getElementById("my-event-tbody");
 
-function renderMyEventPage() {
+    function renderMyEventPage() {
         if (!myEventTbody) return;
 
         const items = getSavedEventItems();
@@ -1155,7 +1155,7 @@ function renderMyEventPage() {
         if (remainingEl) remainingEl.textContent = `₪${remainingBudget.toLocaleString()}`;
         if (progressBar) progressBar.style.width = `${percentage}%`;
 
-     if (remainingBudget < 0) {
+        if (remainingBudget < 0) {
             if (warningMsg) warningMsg.classList.remove("hidden");
             if (progressBar) progressBar.style.backgroundColor = "var(--danger-color)";
         } else {
