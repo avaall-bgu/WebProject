@@ -14,6 +14,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     let currentGuests = 300;
     let currentDate = '';
 
+    const user = getCurrentUser();
+    if (user) {
+        try {
+            const { event } = await API.getEvent(user.id);
+            if (event.eventDate && dateInput) {
+                dateInput.value = event.eventDate;
+                currentDate = event.eventDate;
+            }
+            if (event.guestsCount && guestsInput) {
+                guestsInput.value = event.guestsCount;
+                currentGuests = event.guestsCount;
+            }
+            if (event.regions && event.regions.length > 0) {
+                document.querySelectorAll('input[name="region"]').forEach(cb => {
+                    cb.checked = event.regions.includes(cb.value);
+                });
+            }
+        } catch {}
+    }
+
     function renderVenues(list) {
         container.innerHTML = '';
         const sorted = [...list];
@@ -56,7 +76,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    await loadVenues();
+    await loadVenues(currentDate ? { date: currentDate, guests: currentGuests } : {});
 
     if (sortSelect) sortSelect.addEventListener('change', () => renderVenues(currentVenues));
 
@@ -76,6 +96,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!budgetVal || budgetVal <= 0) return showFieldError('venue-budget', 'error-budget', 'נא להזין תקציב תקין');
             if (regions.length === 0) return showFieldError('', 'error-region', 'יש לבחור לפחות אזור אחד');
 
+            if (user) {
+                const ok = await updateEventDateWithCheck(user.id, dateVal);
+                if (!ok) return;
+                await API.updateEvent(user.id, { guestsCount: guestsVal, regions });
+            }
+
             currentDate = dateVal;
             currentGuests = guestsVal;
 
@@ -93,7 +119,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const btn = e.target.closest('.save-venue-btn');
         if (!btn) return;
 
-        const user = getCurrentUser();
         if (!user) {
             showToast('כדי לשמור אולם צריך להתחבר או להירשם', 'warning');
             setTimeout(() => { window.location.href = 'auth.html'; }, 1000);
@@ -108,7 +133,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!venue) return;
 
         try {
-            await API.updateEvent(user.id, { eventDate: dateVal, guestsCount: guestsVal });
+            const ok = await updateEventDateWithCheck(user.id, dateVal);
+            if (!ok) return;
+            await API.updateEvent(user.id, { guestsCount: guestsVal });
             await API.saveEventItem(user.id, {
                 type: 'venue',
                 itemId: venue.id,

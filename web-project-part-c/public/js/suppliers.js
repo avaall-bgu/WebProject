@@ -12,6 +12,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     let currentGuests = 300;
     let currentDate = '';
 
+    const user = getCurrentUser();
+    if (user) {
+        try {
+            const { event } = await API.getEvent(user.id);
+            if (event.eventDate && dateInput) {
+                dateInput.value = event.eventDate;
+                currentDate = event.eventDate;
+            }
+            if (event.guestsCount && guestsInput) {
+                guestsInput.value = event.guestsCount;
+                currentGuests = event.guestsCount;
+            }
+            if (event.regions && event.regions.length > 0) {
+                document.querySelectorAll('input[name="supplier-region"]').forEach(cb => {
+                    cb.checked = event.regions.includes(cb.value);
+                });
+            }
+        } catch {}
+    }
+
     function calcPrice(s, guests) {
         return (s.category === 'catering' && s.pricePerPlate && guests) ? s.pricePerPlate * guests : s.price;
     }
@@ -52,7 +72,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    await loadSuppliers();
+    await loadSuppliers(currentDate ? { date: currentDate, guests: currentGuests } : {});
 
     if (form) {
         form.addEventListener('submit', async (e) => {
@@ -68,6 +88,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (regions.length === 0) return showToast('יש לבחור לפחות אזור אחד', 'error');
             if (!dateVal || dateVal < todayStr) return showToast('נא לבחור תאריך תקין מהיום והלאה', 'error');
             if (!isValidGuestCount(guestsVal)) return showToast('נא להזין מספר אורחים שלם בין 20 ל-1500', 'error');
+
+            if (user) {
+                const ok = await updateEventDateWithCheck(user.id, dateVal);
+                if (!ok) return;
+                await API.updateEvent(user.id, { guestsCount: guestsVal, regions });
+            }
 
             currentDate = dateVal;
             currentGuests = guestsVal;
@@ -87,7 +113,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const btn = e.target.closest('.save-supplier-btn');
         if (!btn) return;
 
-        const user = getCurrentUser();
         if (!user) {
             showToast('כדי לשמור ספק צריך להתחבר או להירשם', 'warning');
             setTimeout(() => { window.location.href = 'auth.html'; }, 1000);
@@ -103,7 +128,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const finalPrice = calcPrice(s, guestsVal);
         try {
-            await API.updateEvent(user.id, { eventDate: dateVal, guestsCount: guestsVal });
+            const ok = await updateEventDateWithCheck(user.id, dateVal);
+            if (!ok) return;
+            await API.updateEvent(user.id, { guestsCount: guestsVal });
             await API.saveEventItem(user.id, {
                 type: 'supplier',
                 itemId: s.id,
