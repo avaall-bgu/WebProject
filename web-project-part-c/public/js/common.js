@@ -1,0 +1,111 @@
+/* ==========================================
+   common.js - ניווט, מצב התחברות, ולידציות ופורמט תאריכים
+   ========================================== */
+
+const REGION_NAMES = {
+    north: 'צפון',
+    center: 'מרכז',
+    jerusalem: 'ירושלים',
+    south: 'דרום'
+};
+
+function getCurrentUser() {
+    try {
+        return JSON.parse(localStorage.getItem('wedding_user'));
+    } catch {
+        return null;
+    }
+}
+
+function setCurrentUser(user) {
+    localStorage.setItem('wedding_user', JSON.stringify(user));
+}
+
+function clearCurrentUser() {
+    localStorage.removeItem('wedding_user');
+}
+
+function getLocalTodayString() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function formatDisplayDate(dateStr) {
+    if (!dateStr) return '';
+    const [y, m, d] = dateStr.split('-');
+    return `${d}/${m}/${y}`;
+}
+
+function isValidGuestCount(count) {
+    return Number.isInteger(count) && count >= 20 && count <= 1500;
+}
+
+function isValidEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function showFieldError(inputId, errorSpanId, message) {
+    const inputEl = document.getElementById(inputId);
+    const errorSpan = document.getElementById(errorSpanId);
+    if (inputEl) {
+        inputEl.classList.add('input-error');
+        inputEl.focus();
+    }
+    if (errorSpan) errorSpan.textContent = message;
+}
+
+function showDynamicError(inputElement, message) {
+    clearDynamicError(inputElement);
+    if (!inputElement) return;
+
+    inputElement.classList.add('input-error');
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'error-message dynamic-error';
+    errorDiv.textContent = message;
+    inputElement.parentNode.appendChild(errorDiv);
+    inputElement.focus();
+}
+
+function clearDynamicError(inputElement) {
+    if (!inputElement) return;
+    inputElement.classList.remove('input-error');
+    const existing = inputElement.parentNode.querySelector('.dynamic-error');
+    if (existing) existing.remove();
+}
+
+function clearFormErrors(form) {
+    if (!form) return;
+    form.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
+    form.querySelectorAll('.error-message').forEach(el => el.textContent = '');
+    form.querySelectorAll('.dynamic-error').forEach(el => el.remove());
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // כיבוי ולידציית דפדפן מובנית לכל הטפסים
+    document.querySelectorAll('form').forEach(f => f.setAttribute('novalidate', ''));
+
+    // תפריט המבורגר במובייל
+    const mobileBtn = document.querySelector('.mobile-menu-btn');
+    const mainNav = document.querySelector('.main-nav');
+    if (mobileBtn && mainNav) {
+        mobileBtn.addEventListener('click', () => mainNav.classList.toggle('active'));
+    }
+
+    // עדכון מצב התחברות ב-Header
+    const navAuthArea = document.getElementById('nav-auth-area');
+    const user = getCurrentUser();
+    if (navAuthArea && user && user.name) {
+        navAuthArea.innerHTML = `
+            <span class="user-greeting"></span>
+            <button type="button" id="logout-btn" class="btn btn-outline btn-sm">התנתקות</button>
+        `;
+        navAuthArea.querySelector('.user-greeting').textContent = `שלום, ${user.name}`;
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            clearCurrentUser();
+            window.location.href = 'index.html';
+        });
+    }
+});
