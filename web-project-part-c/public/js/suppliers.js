@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let currentGuests = 300;
     let currentDate = '';
 
-    const user = getCurrentUser();
+    const user = await getCurrentUser();
     if (user) {
         try {
             const { event } = await API.getEvent(user.id);

@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', async () => {
-    const user = getCurrentUser();
+    const user = await getCurrentUser();
     if (!user) {
         showToast('כדי לצפות באירוע שלך צריך להתחבר', 'warning');
         setTimeout(() => { window.location.replace('auth.html'); }, 900);

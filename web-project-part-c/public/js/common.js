@@ -9,20 +9,11 @@ const REGION_NAMES = {
     south: 'דרום'
 };
 
+// השרת הוא שיודע מי מחובר, לפי ה-cookie. שואלים אותו פעם אחת בכל טעינת עמוד
+const currentUserRequest = API.getMe().then(data => data.user).catch(() => null);
+
 function getCurrentUser() {
-    try {
-        return JSON.parse(localStorage.getItem('wedding_user'));
-    } catch {
-        return null;
-    }
-}
-
-function setCurrentUser(user) {
-    localStorage.setItem('wedding_user', JSON.stringify(user));
-}
-
-function clearCurrentUser() {
-    localStorage.removeItem('wedding_user');
+    return currentUserRequest;
 }
 
 function getLocalTodayString() {
@@ -83,7 +74,7 @@ function clearFormErrors(form) {
     form.querySelectorAll('.dynamic-error').forEach(el => el.remove());
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     // כיבוי ולידציית דפדפן מובנית לכל הטפסים
     document.querySelectorAll('form').forEach(f => f.setAttribute('novalidate', ''));
 
@@ -96,16 +87,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // עדכון מצב התחברות ב-Header
     const navAuthArea = document.getElementById('nav-auth-area');
-    const user = getCurrentUser();
-    if (navAuthArea && user && user.name) {
+    const user = await getCurrentUser();
+    if (navAuthArea && user) {
         navAuthArea.innerHTML = `
             <span class="user-greeting"></span>
             <button type="button" id="logout-btn" class="btn btn-outline btn-sm">התנתקות</button>
         `;
         navAuthArea.querySelector('.user-greeting').textContent = `שלום, ${user.name}`;
-        document.getElementById('logout-btn').addEventListener('click', () => {
-            clearCurrentUser();
-            window.location.href = 'index.html';
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+            try {
+                await API.logout();
+                window.location.href = 'index.html';
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
         });
     }
 });

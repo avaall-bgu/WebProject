@@ -1,17 +1,30 @@
 require('dotenv').config({ quiet: true });
 const path = require('node:path');
 const express = require('express');
+const cookieParser = require('cookie-parser');
+const auth = require('./controllers/auth.controller.js');
 const health = require('./controllers/health.controller.js');
 const { handleUnknownRoute, handleErrors } = require('./middleware/errors.js');
+
+if (!process.env.COOKIE_SECRET) {
+    console.error('COOKIE_SECRET is missing in the .env file. See README.md');
+    process.exit(1);
+}
 
 const app = express();
 const port = process.env.PORT || 3000;
 
 app.use(express.json());
+app.use(cookieParser(process.env.COOKIE_SECRET));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Routes
 app.get('/api/health', health.checkHealth);
+
+app.post('/api/auth/register', auth.register);
+app.post('/api/auth/login', auth.login);
+app.post('/api/auth/logout', auth.logout);
+app.get('/api/auth/me', auth.getCurrentUser);
 
 // חייבים להופיע אחרי כל ה-Routes
 app.use('/api', handleUnknownRoute);

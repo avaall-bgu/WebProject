@@ -27,3 +27,7 @@ INSERT IGNORE INTO blocked_dates (venue_id, supplier_id, blocked_date) VALUES
 (NULL, 101, '2027-02-10'),
 (NULL, 102, '2027-03-18'),
 (NULL, 104, '2027-05-20');
+
+-- משתמש הדגמה. הסיסמה היא 123456, ונשמר רק ה-hash שלה
+INSERT IGNORE INTO users (full_name, email, password_hash) VALUES
+('משתמש הדגמה', 'demo@wedding.com', 'd603e0b3a2fa96f7732ba418e2ee8c71:cf0f96816bc2b138cbcc3205a660becf5c7e5de1062d6932f221b6127e4cedbe00e34e01d999759bc75d8c8495e07cc6ef823c4801ddb15284cfd5ffdfa16db8');
