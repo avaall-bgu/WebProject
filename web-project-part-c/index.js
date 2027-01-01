@@ -1,29 +1,22 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
+const path = require('node:path');
 const express = require('express');
+const health = require('./controllers/health.controller.js');
+const { handleUnknownRoute, handleErrors } = require('./middleware/errors.js');
+
 const app = express();
-const port = 3000;
+const port = process.env.PORT || 3000;
 
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public')));
 
-// חיבור למסד הנתונים
-const sql = require('./db/db.js');
+// Routes
+app.get('/api/health', health.checkHealth);
 
-// חיבור נתיבי השרת (Routes)
-app.use('/api/auth', require('./routes/auth.routes.js'));
-app.use('/api/venues', require('./routes/venues.routes.js'));
-app.use('/api/suppliers', require('./routes/suppliers.routes.js'));
-app.use('/api/event', require('./routes/event.routes.js'));
-
-// Route בדיקה
-app.get('/api/health', (req, res) => {
-    sql.query('SELECT 1 AS ok', (err) => {
-        if (err) return res.status(500).json({ error: 'Database error' });
-        res.json({ status: 'Server and DB are running' });
-    });
-});
+// חייבים להופיע אחרי כל ה-Routes
+app.use('/api', handleUnknownRoute);
+app.use(handleErrors);
 
 app.listen(port, () => {
-    console.log('Listening on port ' + port);
+    console.log(`Listening on http://localhost:${port}`);
 });
