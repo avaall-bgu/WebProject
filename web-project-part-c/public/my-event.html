@@ -53,9 +53,9 @@
                     <p id="my-event-guests-display">טרם הוזן מספר אורחים לאירוע</p>
                 </div>
                 <div class="event-actions-group">
-                    <button type="button" id="open-date-modal" class="btn btn-outline">עריכת תאריך</button>
-                    <button type="button" id="open-region-modal" class="btn btn-outline">עריכת אזור</button>
-                    <button type="button" id="open-guests-modal" class="btn btn-outline">עריכת אורחים</button>
+                    <button type="button" id="open-date-modal" class="btn btn-outline editor-only">עריכת תאריך</button>
+                    <button type="button" id="open-region-modal" class="btn btn-outline editor-only">עריכת אזור</button>
+                    <button type="button" id="open-guests-modal" class="btn btn-outline editor-only">עריכת אורחים</button>
                 </div>
             </div>
         </section>
@@ -64,7 +64,7 @@
         <section class="card card-bordered budget-section">
             <div class="flex-between budget-header">
                 <h2>סיכום תקציב</h2>
-                <button type="button" id="open-budget-modal" class="btn btn-primary">עריכת תקציב</button>
+                <button type="button" id="open-budget-modal" class="btn btn-primary editor-only">עריכת תקציב</button>
             </div>
 
             <div class="budget-summary">
@@ -107,7 +107,53 @@
             </div>
         </section>
 
+        <!-- שיתוף האירוע -->
+        <section class="card card-bordered sharing-section">
+            <div class="flex-between">
+                <h2>שיתוף האירוע</h2>
+                <button type="button" id="open-share-modal" class="btn btn-primary hidden">שיתוף האירוע</button>
+            </div>
+            <p id="sharing-note"></p>
+            <div class="table-responsive">
+                <table class="suppliers-table">
+                    <thead>
+                        <tr>
+                            <th>שם / אימייל</th>
+                            <th>תפקיד</th>
+                            <th>פעולות</th>
+                        </tr>
+                    </thead>
+                    <tbody id="members-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
     </main>
+
+    <!-- Modal: שיתוף האירוע -->
+    <div id="share-modal" class="modal hidden">
+        <div class="modal-content card">
+            <h3>הזמנה לאירוע</h3>
+            <form id="share-form" class="modal-form">
+                <div class="form-group">
+                    <label for="invite-email">כתובת האימייל של המוזמן/ת:</label>
+                    <input type="email" id="invite-email" name="email" placeholder="name@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="invite-role">תפקיד:</label>
+                    <select id="invite-role" name="role">
+                        <option value="partner">שותף/ה (עריכה מלאה)</option>
+                        <option value="viewer">צופה (צפייה בלבד)</option>
+                    </select>
+                </div>
+                <p>אחרי היצירה יופיע קישור. האתר לא שולח מיילים, ולכן צריך להעתיק אותו ולשלוח בעצמכם.</p>
+                <div class="flex-between modal-actions">
+                    <button type="submit" class="btn btn-primary">יצירת קישור</button>
+                    <button type="button" id="close-share-modal" class="btn btn-outline">ביטול</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- Modal: עריכת תקציב -->
     <div id="budget-modal" class="modal hidden">
@@ -197,6 +243,7 @@
 <script src="js/api.js"></script>
 <script src="js/common.js"></script>
 <script src="js/event-save.js"></script>
+<script src="js/sharing.js"></script>
 <script src="js/my-event.js"></script>
 </body>
 </html>

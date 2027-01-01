@@ -104,7 +104,7 @@ function showConfirmModal(title, message, confirmText = "אישור", cancelText
  * @param {{text: string, value: any}[]} choices
  * @returns {Promise<any>} הערך של האפשרות שנבחרה, או null בביטול
  */
-function showChoiceModal(title, message, choices) {
+function showChoiceModal(title, message, choices, cancelText = "ביטול") {
     return new Promise((resolve) => {
         const overlay = document.createElement("div");
         overlay.className = "modal";
@@ -123,7 +123,7 @@ function showChoiceModal(title, message, choices) {
         };
 
         const actions = overlay.querySelector(".same-category-actions");
-        [...choices, { text: "ביטול", value: null }].forEach((choice, index) => {
+        [...choices, { text: cancelText, value: null }].forEach((choice, index) => {
             const button = document.createElement("button");
             button.type = "button";
             button.className = `btn ${index === 0 ? "btn-primary" : "btn-outline"} btn-block`;

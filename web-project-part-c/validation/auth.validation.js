@@ -1,12 +1,6 @@
+const { isText, isValidEmail } = require('./rules.js');
+
 // כל פונקציה מחזירה { error, field } אם יש בעיה בקלט, או null אם הכול תקין
-
-function isText(value) {
-    return typeof value === 'string' && value.trim() !== '';
-}
-
-function isValidEmail(email) {
-    return isText(email) && email.length <= 150 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-}
 
 function validateRegister({ name, email, password }) {
     if (!isText(name) || name.trim().length > 100) {

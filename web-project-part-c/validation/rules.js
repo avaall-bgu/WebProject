@@ -1,6 +1,14 @@
-// כללי בדיקה שמשותפים לחיפוש ולאירוע
+// כללי בדיקה שמשותפים לכמה קבצים
 
 const REGIONS = ['north', 'center', 'jerusalem', 'south'];
+
+function isText(value) {
+    return typeof value === 'string' && value.trim() !== '';
+}
+
+function isValidEmail(email) {
+    return isText(email) && email.length <= 150 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
 
 function getTodayString() {
     const now = new Date();
@@ -27,4 +35,4 @@ function isListAllowed(list, allowedValues) {
     return list.every(item => allowedValues.includes(item));
 }
 
-module.exports = { REGIONS, isFutureDate, isGuestCount, isListAllowed };
+module.exports = { REGIONS, isText, isValidEmail, isFutureDate, isGuestCount, isListAllowed };

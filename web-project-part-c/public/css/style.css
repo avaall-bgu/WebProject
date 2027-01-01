@@ -703,8 +703,9 @@ input.input-error {
         font-size: 1.15rem;
         font-weight: 700;
     }
+}
 
-    /* ==========================================
+/* ==========================================
    Toast Notifications (במקום alert של הדפדפן)
    ========================================== */
 .toast-container {
@@ -751,4 +752,24 @@ input.input-error {
     padding: 0;
 }
 .toast-close:hover { opacity: 1; }
+
+/* צופה באירוע משותף לא רואה כפתורי הוספה, הסרה ועריכה */
+.viewer-mode .editor-only {
+    display: none;
+}
+
+.sharing-section {
+    margin-top: 25px;
+}
+
+.join-card {
+    max-width: 480px;
+    margin: 30px auto;
+    text-align: center;
+}
+
+/* קישור ארוך יורד שורה ולא יוצא מהחלון */
+.modal-content p {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
 }

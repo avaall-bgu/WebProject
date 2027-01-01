@@ -5,9 +5,10 @@ const NOT_LOGGED_IN = { error: 'כדי לנהל אירוע צריך להתחבר
 function findEvent(userId, callback) {
     const query = `
         SELECT events.id, event_date AS eventDate, guests_count AS guestsCount, regions,
-               total_budget AS totalBudget
+               total_budget AS totalBudget, event_members.role, owners.full_name AS ownerName
         FROM events
         JOIN event_members ON event_members.event_id = events.id
+        JOIN users AS owners ON owners.id = events.owner_id
         WHERE event_members.user_id = ?`;
 
     sql.execute(query, [userId], (err, rows) => {
@@ -54,4 +55,20 @@ function loadMyEvent(req, res, next) {
     });
 }
 
-module.exports = { loadMyEvent };
+// רצות אחרי loadMyEvent, לפני פעולות שלא כל משתתף רשאי לבצע
+
+function requireEditor(req, res, next) {
+    if (req.event.role === 'viewer') {
+        return res.status(403).json({ error: 'יש לך הרשאת צפייה בלבד באירוע זה' });
+    }
+    next();
+}
+
+function requireOwner(req, res, next) {
+    if (req.event.role !== 'owner') {
+        return res.status(403).json({ error: 'רק מי שיצר את האירוע יכול לשתף אותו' });
+    }
+    next();
+}
+
+module.exports = { loadMyEvent, requireEditor, requireOwner };

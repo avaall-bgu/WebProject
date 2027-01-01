@@ -4,7 +4,8 @@ const { findProblems } = require('../utils/conflicts.js');
 const { readEventChanges } = require('../validation/event.validation.js');
 
 function getEvent(req, res, next) {
-    const { id, eventDate, guestsCount, regions, totalBudget } = req.event;
+    const { id, ...event } = req.event;
+    const { eventDate, guestsCount } = event;
     const search = { eventId: id, guestsCount, date: eventDate, userId: req.userId };
 
     findEventItems(search, (err, rows) => {
@@ -24,7 +25,7 @@ function getEvent(req, res, next) {
             problems: findProblems(item, req.event, item.bookedDate === eventDate)
         }));
         const usedBudget = items.reduce((sum, item) => sum + item.price, 0);
-        res.json({ event: { eventDate, guestsCount, regions, totalBudget }, items, usedBudget });
+        res.json({ event, items, usedBudget });
     });
 }
 

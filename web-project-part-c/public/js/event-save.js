@@ -10,6 +10,7 @@ const PROBLEM_TEXTS = {
 };
 
 let savedItems = []; // הבחירות ששמורות באירוע של המשתמש המחובר
+let isViewer = false; // צופה באירוע משותף, בלי אפשרות לשנות
 
 /* טוען את האירוע של המשתמש. מחזיר null אם אף אחד לא מחובר */
 async function loadMyEvent() {
@@ -17,6 +18,7 @@ async function loadMyEvent() {
     if (!user) return null;
     const data = await API.getEvent();
     savedItems = data.items;
+    isViewer = data.event.role === 'viewer';
     return data;
 }
 
@@ -31,6 +33,7 @@ function createSaveButton(type, itemId) {
     button.type = 'button';
     button.className = `btn ${isSaved ? 'btn-saved' : 'btn-primary'} btn-block save-btn`;
     button.dataset.id = itemId;
+    button.classList.toggle('hidden', isViewer);
     button.textContent = isSaved ? 'שמור באירוע שלי ✓' : 'שמירה לאירוע שלי';
     return button;
 }
@@ -63,7 +66,7 @@ async function updateEventWithConfirm(changes) {
 /* אחרי חיפוש, פרטי האירוע נשמרים כל עוד אין בו בחירות.
    כשיש בחירות, רק שמירה או עריכה משנות אותו, כי שינוי תאריך מזיז הזמנות */
 async function rememberSearchDetails(details) {
-    if (!await getCurrentUser() || savedItems.length > 0) return;
+    if (!await getCurrentUser() || isViewer || savedItems.length > 0) return;
     // החיפוש עצמו הצליח, ולכן כישלון כאן לא מוצג למשתמש
     await API.updateEvent(details).catch(() => {});
 }
@@ -112,6 +115,7 @@ async function saveToEvent(item, details, form) {
     }
     try {
         await loadMyEvent();
+        if (isViewer) throw new Error('יש לך הרשאת צפייה בלבד באירוע זה');
         if (!await isItemFree(item, details.eventDate)) {
             showToast(`"${item.name}" אינו פנוי בתאריך ${formatDisplayDate(details.eventDate)}. בחרו תאריך אחר או אפשרות אחרת`, 'error');
             return false;

@@ -69,8 +69,8 @@ function createItemRow(item, page) {
         <td>${getItemDetails(item)}${getBadges(item)}</td>
         <td>₪${item.price.toLocaleString()}</td>
         <td>
-            ${hasProblems ? `<a href="${page}" class="btn btn-primary btn-sm">החלפה</a>` : ''}
-            <button type="button" class="btn btn-outline btn-sm remove-item-btn" data-id="${item.id}">הסרה</button>
+            ${hasProblems ? `<a href="${page}" class="btn btn-primary btn-sm editor-only">החלפה</a>` : ''}
+            <button type="button" class="btn btn-outline btn-sm remove-item-btn editor-only" data-id="${item.id}">הסרה</button>
         </td>
     `;
     return row;
@@ -81,7 +81,7 @@ function createMissingRow({ name, page }) {
     row.innerHTML = `
         <td>${name}</td>
         <td colspan="3">טרם נבחר</td>
-        <td><a href="${page}" class="btn-link">לחיפוש</a></td>
+        <td><a href="${page}" class="btn-link editor-only">לחיפוש</a></td>
     `;
     return row;
 }
@@ -136,6 +136,8 @@ async function showMyEvent() {
     try {
         const { event, items, usedBudget } = await loadMyEvent();
         myEvent = event;
+        // הכפתורים מוסתרים לצופה. השרת חוסם את הפעולות גם אם ינסו לשלוח אותן
+        document.body.classList.toggle('viewer-mode', event.role === 'viewer');
         renderEventDetails();
         renderItems(items);
         renderAlert(items);
@@ -253,4 +255,5 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (button) removeItem(button);
     });
     await showMyEvent();
+    if (myEvent) startSharing(myEvent);
 });

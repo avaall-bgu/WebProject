@@ -19,7 +19,7 @@ function getCurrentUser() {
 /* מי שצריך להתחבר כדי להמשיך עובר לעמוד ההתחברות.
    העמוד והבחירה נשמרים עד שהוא חוזר. sessionStorage נמחק כשסוגרים את הלשונית */
 function goToLogin(pending = {}) {
-    const page = window.location.pathname.split('/').pop();
+    const page = window.location.pathname.split('/').pop() + window.location.search;
     sessionStorage.setItem('pending_action', JSON.stringify({ ...pending, page }));
     showToast('כדי להמשיך צריך להתחבר או להירשם', 'warning');
     setTimeout(() => { window.location.href = 'auth.html'; }, 1200);

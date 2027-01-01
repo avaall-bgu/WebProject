@@ -41,5 +41,12 @@ const API = {
     getEvent: () => apiRequest('/api/event'),
     updateEvent: (changes) => apiRequest('/api/event', { method: 'PUT', body: JSON.stringify(changes) }),
     saveEventItem: (payload) => apiRequest('/api/event/items', { method: 'POST', body: JSON.stringify(payload) }),
-    deleteEventItem: (id) => apiRequest(`/api/event/items/${id}`, { method: 'DELETE' })
+    deleteEventItem: (id) => apiRequest(`/api/event/items/${id}`, { method: 'DELETE' }),
+
+    getMembers: () => apiRequest('/api/event/members'),
+    removeMember: (id) => apiRequest(`/api/event/members/${id}`, { method: 'DELETE' }),
+    createInvite: (payload) => apiRequest('/api/event/invites', { method: 'POST', body: JSON.stringify(payload) }),
+    cancelInvite: (id) => apiRequest(`/api/event/invites/${id}`, { method: 'DELETE' }),
+    getInvite: (code) => apiRequest(`/api/invites/${encodeURIComponent(code)}`),
+    acceptInvite: (code) => apiRequest(`/api/invites/${encodeURIComponent(code)}/accept`, { method: 'POST' })
 };
