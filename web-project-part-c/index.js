@@ -3,10 +3,13 @@ const path = require('node:path');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const auth = require('./controllers/auth.controller.js');
+const event = require('./controllers/event.controller.js');
 const health = require('./controllers/health.controller.js');
+const items = require('./controllers/items.controller.js');
 const suppliers = require('./controllers/suppliers.controller.js');
 const venues = require('./controllers/venues.controller.js');
 const { identifyUser } = require('./middleware/auth.js');
+const { loadMyEvent } = require('./middleware/event.js');
 const { handleUnknownRoute, handleErrors } = require('./middleware/errors.js');
 
 if (!process.env.COOKIE_SECRET) {
@@ -32,6 +35,11 @@ app.get('/api/auth/me', auth.getCurrentUser);
 
 app.get('/api/venues', venues.searchVenues);
 app.get('/api/suppliers', suppliers.searchSuppliers);
+
+app.get('/api/event', loadMyEvent, event.getEvent);
+app.put('/api/event', loadMyEvent, event.updateEvent);
+app.post('/api/event/items', loadMyEvent, items.saveItem);
+app.delete('/api/event/items/:id', loadMyEvent, items.removeItem);
 
 // חייבים להופיע אחרי כל ה-Routes
 app.use('/api', handleUnknownRoute);

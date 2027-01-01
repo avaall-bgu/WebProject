@@ -16,6 +16,27 @@ function getCurrentUser() {
     return currentUserRequest;
 }
 
+/* מי שצריך להתחבר כדי להמשיך עובר לעמוד ההתחברות.
+   העמוד והבחירה נשמרים עד שהוא חוזר. sessionStorage נמחק כשסוגרים את הלשונית */
+function goToLogin(pending = {}) {
+    const page = window.location.pathname.split('/').pop();
+    sessionStorage.setItem('pending_action', JSON.stringify({ ...pending, page }));
+    showToast('כדי להמשיך צריך להתחבר או להירשם', 'warning');
+    setTimeout(() => { window.location.href = 'auth.html'; }, 1200);
+}
+
+function readPendingAction() {
+    return JSON.parse(sessionStorage.getItem('pending_action'));
+}
+
+/* מחזיר את הבחירה שחיכתה להתחברות ומוחק אותה, כדי שלא תישמר פעמיים.
+   מי שחזר בלי להתחבר ויתר עליה */
+async function takePendingAction() {
+    const pending = readPendingAction();
+    sessionStorage.removeItem('pending_action');
+    return pending && pending.item && await getCurrentUser() ? pending : null;
+}
+
 function getLocalTodayString() {
     const now = new Date();
     const y = now.getFullYear();

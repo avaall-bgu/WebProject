@@ -17,6 +17,7 @@ async function apiRequest(url, options = {}) {
     if (!response.ok) {
         const error = new Error(data.error || 'אירעה שגיאה בתקשורת עם השרת');
         error.field = data.field; // השדה שגרם לשגיאה, אם השרת ציין אותו
+        error.conflicts = data.conflicts; // בחירות שמורות שהשינוי פוגע בהן
         throw error;
     }
     return data;
@@ -37,8 +38,8 @@ const API = {
         return apiRequest(`/api/suppliers${qs ? '?' + qs : ''}`);
     },
 
-    getEvent: (userId) => apiRequest(`/api/event/${userId}`),
-    updateEvent: (userId, payload) => apiRequest(`/api/event/${userId}`, { method: 'PUT', body: JSON.stringify(payload) }),
-    saveEventItem: (userId, payload) => apiRequest(`/api/event/${userId}/items`, { method: 'POST', body: JSON.stringify(payload) }),
-    deleteEventItem: (userId, rowId) => apiRequest(`/api/event/${userId}/items/${rowId}`, { method: 'DELETE' })
+    getEvent: () => apiRequest('/api/event'),
+    updateEvent: (changes) => apiRequest('/api/event', { method: 'PUT', body: JSON.stringify(changes) }),
+    saveEventItem: (payload) => apiRequest('/api/event/items', { method: 'POST', body: JSON.stringify(payload) }),
+    deleteEventItem: (id) => apiRequest(`/api/event/items/${id}`, { method: 'DELETE' })
 };

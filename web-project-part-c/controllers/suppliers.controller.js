@@ -43,7 +43,7 @@ function searchSuppliers(req, res, next) {
     const where = conditions.length > 0 ? 'WHERE ' + conditions.join(' AND ') : '';
 
     const query = `
-        SELECT id, name, category_name AS categoryName, regions, description,
+        SELECT id, name, category, category_name AS categoryName, regions, description,
                price_per_plate AS pricePerPlate, ${PRICE} AS estimatedPrice, rating, image
         FROM suppliers
         ${where}

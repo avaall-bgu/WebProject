@@ -12,9 +12,11 @@ function showServerError(err, inputsByField) {
     }
 }
 
-function goHomeWithMessage(message) {
+/* אחרי ההתחברות חוזרים לעמוד שממנו הגיעו, או לדף הבית */
+function leaveWithMessage(message) {
+    const pending = readPendingAction();
     showToast(message, 'success');
-    setTimeout(() => { window.location.href = 'index.html'; }, 800);
+    setTimeout(() => { window.location.href = pending ? pending.page : 'index.html'; }, 800);
 }
 
 function switchForms(formToHide, formToShow) {
@@ -43,7 +45,7 @@ async function submitRegister(e) {
 
     try {
         await API.register({ name, email, password });
-        goHomeWithMessage('ההרשמה הושלמה בהצלחה!');
+        leaveWithMessage('ההרשמה הושלמה בהצלחה!');
     } catch (err) {
         showServerError(err, { name: nameInput, email: emailInput, password: passwordInput });
     }
@@ -64,7 +66,7 @@ async function submitLogin(e) {
 
     try {
         const { user } = await API.login({ email, password });
-        goHomeWithMessage(`ברוך הבא, ${user.name}!`);
+        leaveWithMessage(`ברוך הבא, ${user.name}!`);
     } catch (err) {
         showServerError(err, { email: emailInput, password: passwordInput });
     }

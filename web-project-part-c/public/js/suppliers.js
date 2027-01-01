@@ -2,6 +2,7 @@
    suppliers.js - עמוד חיפוש הספקים
    ========================================== */
 
+let currentSuppliers = [];
 let currentGuests = null;
 let lastRequestNumber = 0;
 
@@ -24,16 +25,16 @@ function createSupplierCard(supplier) {
         <p class="supplier-desc">${supplier.description}</p>
         <p><strong>דירוג:</strong> ⭐ ${supplier.rating}</p>
         <p><strong>מחיר משוער:</strong> ${getPriceText(supplier)}</p>
-        <button type="button" class="btn btn-primary btn-block save-supplier-btn" data-id="${supplier.id}">שמירה לאירוע שלי</button>
     `;
+    card.appendChild(createSaveButton('supplier', supplier.id));
     return card;
 }
 
-function renderSuppliers(suppliers) {
+function renderSuppliers() {
     const container = document.getElementById('suppliers-container');
-    document.getElementById('suppliers-results-count').textContent = `נמצאו ${suppliers.length} ספקים`;
+    document.getElementById('suppliers-results-count').textContent = `נמצאו ${currentSuppliers.length} ספקים`;
 
-    if (suppliers.length === 0) {
+    if (currentSuppliers.length === 0) {
         container.innerHTML = `
             <div class="empty-state">
                 <p>לא נמצאו ספקים פנויים בתנאים שבחרתם.</p>
@@ -41,7 +42,7 @@ function renderSuppliers(suppliers) {
             </div>`;
         return;
     }
-    container.replaceChildren(...suppliers.map(createSupplierCard));
+    container.replaceChildren(...currentSuppliers.map(createSupplierCard));
 }
 
 function clearSuppliers(message = '') {
@@ -110,8 +111,9 @@ async function loadSuppliers(search = {}) {
     try {
         const suppliers = await API.getSuppliers(search);
         if (requestNumber !== lastRequestNumber) return;
+        currentSuppliers = suppliers;
         currentGuests = search.guests;
-        renderSuppliers(suppliers);
+        renderSuppliers();
     } catch (err) {
         if (requestNumber !== lastRequestNumber) return;
         clearSuppliers();
@@ -119,7 +121,7 @@ async function loadSuppliers(search = {}) {
     }
 }
 
-function submitSupplierSearch(e) {
+async function submitSupplierSearch(e) {
     e.preventDefault();
     clearFormErrors(e.target);
 
@@ -130,7 +132,8 @@ function submitSupplierSearch(e) {
         showSupplierFormError(problem.field, problem.message);
         return;
     }
-    loadSuppliers(search);
+    await loadSuppliers(search);
+    rememberSearchDetails(getEventDetails(search));
 }
 
 /* שינוי של קטגוריה, אזור או מספר אורחים מעדכן את הרשימה מיד, אם הטופס כבר מלא ותקין */
@@ -143,14 +146,61 @@ function refreshSuppliers(e) {
     loadSuppliers(search);
 }
 
+/* ---------- שמירה לאירוע ---------- */
+
+async function saveSupplier(button) {
+    const form = document.getElementById('search-suppliers-form');
+    const supplier = currentSuppliers.find(item => item.id === Number(button.dataset.id));
+    const search = readSupplierForm();
+
+    clearFormErrors(form);
+    if (!search.date || search.date < getLocalTodayString()) {
+        return showSupplierFormError('date', 'נא לבחור תאריך אירוע עתידי לפני שמירת ספק');
+    }
+    if (!isValidGuestCount(Number(search.guests))) {
+        return showSupplierFormError('guests', 'נא להזין מספר אורחים (20–1500) לפני שמירת ספק');
+    }
+
+    button.disabled = true;
+    const { id, name, category, categoryName } = supplier;
+    await saveToEvent({ type: 'supplier', id, name, category, categoryName }, getEventDetails(search), form);
+    renderSuppliers();
+}
+
+/* ---------- טעינת העמוד ---------- */
+
+async function startSuppliersPage() {
+    const form = document.getElementById('search-suppliers-form');
+    const pending = await takePendingAction();
+    const myEvent = await loadMyEvent().catch(() => null);
+
+    if (pending) {
+        restoreFormState(form, pending.formState);
+    } else if (myEvent) {
+        fillSearchForm(myEvent.event, { dateId: 'supplier-date', guestsId: 'supplier-guests', regionName: 'supplier-region' });
+    }
+
+    // לפני חיפוש מוצגים ספקים מכל הקטגוריות
+    // מי שחזר מההתחברות רואה שוב את החיפוש המלא שלו
+    const search = readSupplierForm();
+    const isFullSearch = pending && !findSupplierFormProblem(search);
+    await loadSuppliers(isFullSearch ? search : { ...search, categories: '', minPrice: '', maxPrice: '' });
+
+    if (pending) {
+        await saveToEvent(pending.item, pending.details, form);
+        renderSuppliers();
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('search-suppliers-form');
     document.getElementById('supplier-date').min = getLocalTodayString();
     form.addEventListener('submit', submitSupplierSearch);
     form.addEventListener('change', refreshSuppliers);
     document.getElementById('suppliers-container').addEventListener('click', (e) => {
-        if (e.target.closest('.save-supplier-btn')) showToast('השמירה לאירוע תתווסף בשלב הבא', 'info');
+        const button = e.target.closest('.save-btn');
+        if (button) saveSupplier(button);
     });
 
-    loadSuppliers();
+    startSuppliersPage();
 });

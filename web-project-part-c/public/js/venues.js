@@ -41,8 +41,8 @@ function createVenueCard(venue) {
         <p><strong>מחיר למנה:</strong> ₪${venue.pricePerPlate}</p>
         <p>${getCostText(venue)}</p>
         <p><a href="${venue.website}" class="btn-link" target="_blank" rel="noopener noreferrer">לאתר האולם</a></p>
-        <button type="button" class="btn btn-primary btn-block save-venue-btn" data-id="${venue.id}">שמירה לאירוע שלי</button>
     `;
+    card.appendChild(createSaveButton('venue', venue.id));
     showPlaceholderIfImageFails(card.querySelector('img'), venue.name);
     return card;
 }
@@ -133,6 +133,57 @@ async function submitVenueSearch(e) {
     submitBtn.disabled = true;
     await loadVenues(search);
     submitBtn.disabled = false;
+    rememberSearchDetails(getEventDetails(search));
+}
+
+/* ---------- שמירה לאירוע ---------- */
+
+async function saveVenue(button) {
+    const form = document.getElementById('venue-search-form');
+    const venue = currentVenues.find(item => item.id === Number(button.dataset.id));
+    const search = readVenueForm();
+    const guests = Number(search.guests);
+
+    clearFormErrors(form);
+    if (!search.date || search.date < getLocalTodayString()) {
+        return showVenueFormError('date', 'נא לבחור תאריך אירוע עתידי לפני שמירת אולם');
+    }
+    if (!isValidGuestCount(guests)) {
+        return showVenueFormError('guests', 'נא להזין מספר אורחים (20–1500) לפני שמירת אולם');
+    }
+    if (guests < venue.minGuests || guests > venue.maxGuests) {
+        return showVenueFormError('guests', `האולם "${venue.name}" מתאים ל-${venue.minGuests} עד ${venue.maxGuests} אורחים בלבד`);
+    }
+
+    button.disabled = true;
+    const item = { type: 'venue', id: venue.id, name: venue.name, category: 'venue', categoryName: 'אולם' };
+    await saveToEvent(item, getEventDetails(search), form);
+    renderVenues();
+}
+
+/* ---------- טעינת העמוד ---------- */
+
+async function startVenuePage() {
+    const form = document.getElementById('venue-search-form');
+    const pending = await takePendingAction();
+    const myEvent = await loadMyEvent().catch(() => null);
+
+    if (pending) {
+        restoreFormState(form, pending.formState);
+    } else if (myEvent) {
+        fillSearchForm(myEvent.event, { dateId: 'event-date', guestsId: 'event-guests', regionName: 'region' });
+    }
+
+    // לפני חיפוש מוצגים כל האולמות שמתאימים לתאריך ולמספר האורחים, אם הם ידועים
+    // מי שחזר מההתחברות רואה שוב את החיפוש המלא שלו
+    const search = readVenueForm();
+    const isFullSearch = pending && search.maxBudget && search.regions;
+    await loadVenues(isFullSearch ? search : { date: search.date, guests: search.guests });
+
+    if (pending) {
+        await saveToEvent(pending.item, pending.details, form);
+        renderVenues();
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -142,8 +193,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (currentVenues.length > 0) renderVenues();
     });
     document.getElementById('venues-cards-container').addEventListener('click', (e) => {
-        if (e.target.closest('.save-venue-btn')) showToast('השמירה לאירוע תתווסף בשלב הבא', 'info');
+        const button = e.target.closest('.save-btn');
+        if (button) saveVenue(button);
     });
 
-    loadVenues();
+    startVenuePage();
 });

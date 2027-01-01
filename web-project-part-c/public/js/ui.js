@@ -98,3 +98,41 @@ function showConfirmModal(title, message, confirmText = "אישור", cancelText
         document.body.appendChild(overlay);
     });
 }
+
+/**
+ * חלון עם כמה אפשרויות לבחירה, וכפתור ביטול
+ * @param {{text: string, value: any}[]} choices
+ * @returns {Promise<any>} הערך של האפשרות שנבחרה, או null בביטול
+ */
+function showChoiceModal(title, message, choices) {
+    return new Promise((resolve) => {
+        const overlay = document.createElement("div");
+        overlay.className = "modal";
+        overlay.innerHTML = `
+            <div class="modal-content card">
+                <h3></h3>
+                <p></p>
+                <div class="same-category-actions"></div>
+            </div>`;
+        overlay.querySelector("h3").textContent = title;
+        overlay.querySelector("p").textContent = message;
+
+        const finish = (value) => {
+            overlay.remove();
+            resolve(value);
+        };
+
+        const actions = overlay.querySelector(".same-category-actions");
+        [...choices, { text: "ביטול", value: null }].forEach((choice, index) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = `btn ${index === 0 ? "btn-primary" : "btn-outline"} btn-block`;
+            button.textContent = choice.text;
+            button.addEventListener("click", () => finish(choice.value));
+            actions.appendChild(button);
+        });
+
+        overlay.addEventListener("click", (e) => { if (e.target === overlay) finish(null); });
+        document.body.appendChild(overlay);
+    });
+}
