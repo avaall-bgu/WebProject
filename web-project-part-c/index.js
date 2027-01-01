@@ -4,6 +4,9 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const auth = require('./controllers/auth.controller.js');
 const health = require('./controllers/health.controller.js');
+const suppliers = require('./controllers/suppliers.controller.js');
+const venues = require('./controllers/venues.controller.js');
+const { identifyUser } = require('./middleware/auth.js');
 const { handleUnknownRoute, handleErrors } = require('./middleware/errors.js');
 
 if (!process.env.COOKIE_SECRET) {
@@ -16,6 +19,7 @@ const port = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(cookieParser(process.env.COOKIE_SECRET));
+app.use(identifyUser);
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Routes
@@ -25,6 +29,9 @@ app.post('/api/auth/register', auth.register);
 app.post('/api/auth/login', auth.login);
 app.post('/api/auth/logout', auth.logout);
 app.get('/api/auth/me', auth.getCurrentUser);
+
+app.get('/api/venues', venues.searchVenues);
+app.get('/api/suppliers', suppliers.searchSuppliers);
 
 // חייבים להופיע אחרי כל ה-Routes
 app.use('/api', handleUnknownRoute);

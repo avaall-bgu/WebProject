@@ -34,6 +34,15 @@ function isValidGuestCount(count) {
     return Number.isInteger(count) && count >= 20 && count <= 1500;
 }
 
+function isPositiveInteger(value) {
+    return Number.isInteger(Number(value)) && Number(value) > 0;
+}
+
+/* מחזיר את הערכים של תיבות הסימון המסומנות בקבוצה */
+function getCheckedValues(name) {
+    return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(box => box.value);
+}
+
 function isValidEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
@@ -45,7 +54,10 @@ function showFieldError(inputId, errorSpanId, message) {
         inputEl.classList.add('input-error');
         inputEl.focus();
     }
-    if (errorSpan) errorSpan.textContent = message;
+    if (errorSpan) {
+        errorSpan.textContent = message;
+        errorSpan.scrollIntoView({ block: 'center' });
+    }
 }
 
 function showDynamicError(inputElement, message) {
@@ -58,6 +70,7 @@ function showDynamicError(inputElement, message) {
     errorDiv.textContent = message;
     inputElement.parentNode.appendChild(errorDiv);
     inputElement.focus();
+    errorDiv.scrollIntoView({ block: 'center' });
 }
 
 function clearDynamicError(inputElement) {

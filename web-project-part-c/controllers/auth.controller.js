@@ -1,8 +1,8 @@
 const sql = require('../db/db.js');
+const { COOKIE_NAME } = require('../middleware/auth.js');
 const { hashPassword, checkPassword } = require('../utils/password.js');
 const { validateRegister, validateLogin } = require('../validation/auth.validation.js');
 
-const COOKIE_NAME = 'wedding_user';
 const COOKIE_OPTIONS = {
     httpOnly: true,     // קוד JavaScript בדפדפן לא יכול לקרוא את ה-cookie
     sameSite: 'strict', // ה-cookie לא נשלח בבקשות שמגיעות מאתרים אחרים
@@ -70,10 +70,9 @@ function logout(req, res) {
 
 // מחזיר את המשתמש המחובר, או null אם אף אחד לא מחובר
 function getCurrentUser(req, res, next) {
-    const userId = req.signedCookies[COOKIE_NAME];
-    if (!userId) return res.json({ user: null });
+    if (!req.userId) return res.json({ user: null });
 
-    sql.execute('SELECT full_name, email FROM users WHERE id = ?', [userId], (err, rows) => {
+    sql.execute('SELECT full_name, email FROM users WHERE id = ?', [req.userId], (err, rows) => {
         if (err) return next(err);
         if (rows.length === 0) return res.json({ user: null });
         res.json({ user: { name: rows[0].full_name, email: rows[0].email } });
